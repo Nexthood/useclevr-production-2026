@@ -1,3 +1,9 @@
+## 2026-12-06 — Dependency security updates (T-1119)
+
+- The affiliate checkout branch pins patched cross-spawn, DOMPurify, and ws releases and validates the dependency graph with the existing security audit.
+
+## Previous Interaction
+
 ## 2026-12-06 — Endorsely subscription attribution (T-1118)
 
 - The homepage loads Endorsely and subscription checkout records a valid referral on the Stripe Checkout Session.

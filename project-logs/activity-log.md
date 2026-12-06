@@ -1,3 +1,7 @@
+## 2026-12-06 — Dependency security updates (T-1119)
+
+- Resolve the affiliate checkout pull request’s blocking dependency advisories with patched releases.
+
 ## 2026-12-06 — Endorsely subscription attribution (T-1118)
 
 - Carry Endorsely referrals from the homepage to Stripe Checkout Sessions and verify affiliate and organic paths with local browser and Stripe fixtures.

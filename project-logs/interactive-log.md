@@ -1,3 +1,8 @@
+## 2026-12-06 — Dependency security updates (T-1119)
+
+- Resolve the five blocking advisories on the affiliate checkout pull request by upgrading cross-spawn, DOMPurify, and ws to patched releases.
+- Validate the frozen dependency graph through the existing audit and CI. The Endorsely integration and security audit policy retain their existing behavior.
+
 ## 2026-12-06 — Endorsely subscription attribution (T-1118)
 
 - The homepage loads Endorsely. Its parent-domain cookie carries the referral through the application’s sign-in and registration redirects. The Stripe checkout service includes the validated identifier on the subscription Checkout Session.
