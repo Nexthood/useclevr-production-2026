@@ -1,3 +1,10 @@
+## 2026-12-06 — Endorsely subscription attribution (T-1118)
+
+- The homepage loads Endorsely and subscription checkout records a valid referral on the Stripe Checkout Session.
+- Local fixture checks pass. Payment and attribution verification require a Stripe test account, a matching Endorsely program and an affiliate link.
+
+## Previous Interaction
+
 ## 2026-11-23 — Safe invitation revocation during partner deletion (T-1117)
 
 - The Delete dialog identifies the retained record that blocks deletion. Eligible commercial account deletion revokes linked invitation access and preserves logins and application audit history.

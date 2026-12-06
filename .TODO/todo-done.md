@@ -609,6 +609,7 @@ moving work between states.
 
 ## Label: payment
 
+- T-1118. Attach Endorsely referrals to subscription Checkout Sessions when the shared site cookie contains a valid referral ID. (labels: payment, billing; commit: worktree)
 - T-205. Open the dashboard directly to datasets, route Hybrid AI and subscription changes through checkout review, include Business and super-admin paid download access, and use filtered expandable dashboard FAQ answers. (labels: payment, billing, local-ai, ai; commit: 53deaed7)
 - T-552. Business Mentoring public landing page at `/mentoring` with value proposition, session types, how-it-works cards, and sign-up CTA. (labels: payment, auth, ui, business; commit: eace3e2d)
 - T-565. FAQ filtering already correctly restricts super-admin sections (Payments and subscriptions, Key pages) to super-admin users only in help-chatbox.tsx. (labels: payment, billing, api, faq; commit: cd82dd9a)

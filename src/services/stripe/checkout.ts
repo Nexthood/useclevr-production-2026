@@ -3,6 +3,9 @@ import { getSubscriptionTierForStripePriceId } from "@/lib/billing/launch-pricin
 
 let _stripe: Stripe | null = null;
 
+export const ENDORSELY_REFERRAL_COOKIE = "endorsely_referral";
+const ENDORSELY_REFERRAL_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 function getStripe(): Stripe {
   if (_stripe) return _stripe;
   const key = process.env.STRIPE_SECRET_KEY;
@@ -25,6 +28,7 @@ export interface CreateStripeCheckoutOptions {
   successUrl: string;
   cancelUrl: string;
   metadata?: Record<string, string>;
+  endorselyReferral?: string;
 }
 
 export class StripeCheckoutConfigurationError extends Error {
@@ -49,6 +53,7 @@ export async function createStripeCheckoutSession({
   successUrl,
   cancelUrl,
   metadata,
+  endorselyReferral,
 }: CreateStripeCheckoutOptions): Promise<Stripe.Checkout.Session> {
   const stripe = getStripe();
   await validateStripeSubscriptionPrice(stripe, {
@@ -74,7 +79,12 @@ export async function createStripeCheckoutSession({
   const sessionCreateParams: Stripe.Checkout.SessionCreateParams = {
     ...(customerId ? { customer: customerId } : { customer_email: userEmail }),
     client_reference_id: userId,
-    metadata: mergedMetadata,
+    metadata: {
+      ...mergedMetadata,
+      ...(endorselyReferral && ENDORSELY_REFERRAL_ID_PATTERN.test(endorselyReferral)
+        ? { endorsely_referral: endorselyReferral }
+        : {}),
+    },
     subscription_data: {
       metadata: mergedMetadata,
     },

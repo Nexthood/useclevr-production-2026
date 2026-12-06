@@ -1,3 +1,9 @@
+## 2026-12-06 — Endorsely subscription attribution (T-1118)
+
+- The homepage loads Endorsely. Its parent-domain cookie carries the referral through the application’s sign-in and registration redirects. The Stripe checkout service includes the validated identifier on the subscription Checkout Session.
+- Browser fixtures verify the cookie on the checkout request after simulated authentication. Mocked Stripe tests verify referral, organic and malformed-cookie requests. Endorsely dashboard attribution and Stripe test payments await access to a linked test environment.
+- Instruction sources include AGENTS.md, .kilo/agent/changelog.md, ai-chat-behavior.config.ts and gemini-behavior.config.ts.
+
 ## 2026-11-23 — Safe invitation revocation during partner deletion (T-1117)
 
 - Let superadmins delete never-activated Pending or Rejected partner accounts with ordinary linked applications, unused invitations, or identity-only onboarding.

@@ -2,6 +2,8 @@
 
 ### Added
 
+- Credit eligible subscription purchases to the Endorsely affiliate who referred the customer.
+
 - Show Delete beside View on every commercial partner row so superadmins can review eligibility and remove test accounts for email reuse.
 
 - Let superadmins delete eligible pending or rejected partner registrations after confirmation so applicants can reuse the same email address.
