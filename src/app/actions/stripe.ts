@@ -7,9 +7,14 @@ import { getConfiguredBillingPlan } from "@/lib/billing/settings-store"
 import { getDb } from "@/lib/db"
 import { profiles } from "@/lib/db/schema"
 import { issueCheckoutToken, redeemCheckoutToken } from "@/lib/stripe/checkout-token"
-import { createStripeCheckoutSession, retrieveStripeCheckoutSession } from "@/services/stripe/checkout"
+import {
+  createStripeCheckoutSession,
+  ENDORSELY_REFERRAL_COOKIE,
+  retrieveStripeCheckoutSession,
+} from "@/services/stripe/checkout"
 import { syncCheckoutSessionActivation } from "@/services/stripe/webhook"
 import { eq } from "drizzle-orm"
+import { cookies } from "next/headers"
 
 export async function createCheckoutSession(productId: ProductId, returnUrl?: string) {
   const session = await auth()
@@ -52,6 +57,7 @@ export async function createCheckoutSession(productId: ProductId, returnUrl?: st
     plan: productId,
     successUrl,
     cancelUrl,
+    endorselyReferral: (await cookies()).get(ENDORSELY_REFERRAL_COOKIE)?.value,
   })
 }
 

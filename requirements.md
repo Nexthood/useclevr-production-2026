@@ -466,6 +466,7 @@ Text rules for this file:
 - Redirect legacy Billing and Credit Rules settings routes to the matching Subscription Management tabs.
 - Show upgrade modals with the selected plan name, monthly price, and a visible secure-checkout button.
 - Route upgrade prompts for paid plans to the checkout review page so users choose a market and accept terms before Stripe Checkout opens.
+- Carry the Endorsely referral cookie from the public homepage through sign-in or registration and include a valid referral ID in Stripe Checkout Session metadata for subscription purchases.
 - Redirect successful paid-plan checkout session creation to the Stripe-hosted checkout page.
 - Show a visible checkout error in the upgrade modal when Stripe Checkout session creation fails.
 - Use a checkout review step before terms acceptance and payment.

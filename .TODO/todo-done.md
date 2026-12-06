@@ -574,6 +574,8 @@ moving work between states.
 
 ## Label: security
 
+- T-1119. Resolve the blocking cross-spawn, DOMPurify, and ws advisories with patched dependency versions. (labels: security, ci-build; commit: worktree)
+
 - T-1095. Enforce patched Zod and Happy DOM throughout the dependency graph, verify MCP schema validation and Lexical persistence, and pass the security audit without changing its allowlist. (labels: security, quality, testing; commit: worktree)
 
 - T-1071. Upload and document ingestion verifies server-side what every file really is: one central validator checks the normalized filename, the full extension chain, magic bytes, and declared MIME before any parser runs, blocking double-extension HTML phishing files like `Payment Slip.pdf.html` on the standard, simple, Accountancy, Pre-bookkeeping, bank, receipt, PDF, ClevrSync, MCP, and dataset-file ingestion paths, with safe structured `UNSAFE_FILE_TYPE` and `FILE_TYPE_MISMATCH` errors, security rejection logging, and formula-injection-neutral CSV exports. (labels: security, upload, data, testing; commit: worktree)
@@ -609,6 +611,7 @@ moving work between states.
 
 ## Label: payment
 
+- T-1118. Attach Endorsely referrals to subscription Checkout Sessions when the shared site cookie contains a valid referral ID. (labels: payment, billing; commit: worktree)
 - T-205. Open the dashboard directly to datasets, route Hybrid AI and subscription changes through checkout review, include Business and super-admin paid download access, and use filtered expandable dashboard FAQ answers. (labels: payment, billing, local-ai, ai; commit: 53deaed7)
 - T-552. Business Mentoring public landing page at `/mentoring` with value proposition, session types, how-it-works cards, and sign-up CTA. (labels: payment, auth, ui, business; commit: eace3e2d)
 - T-565. FAQ filtering already correctly restricts super-admin sections (Payments and subscriptions, Key pages) to super-admin users only in help-chatbox.tsx. (labels: payment, billing, api, faq; commit: cd82dd9a)
