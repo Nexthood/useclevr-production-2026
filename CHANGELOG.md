@@ -2,6 +2,8 @@
 
 ### Added
 
+- Credit eligible subscription purchases to the Endorsely affiliate who referred the customer.
+
 - Show Delete beside View on every commercial partner row so superadmins can review eligibility and remove test accounts for email reuse.
 
 - Let superadmins delete eligible pending or rejected partner registrations after confirmation so applicants can reuse the same email address.
@@ -34,6 +36,8 @@
 - Locked historical datasets stay visible with their names, sizes, and dates, and reopen automatically the moment the subscription reactivates.
 
 ### Fixed
+
+- Update application dependencies to address published security advisories.
 
 - Let superadmins delete eligible pending and rejected partner accounts with unused invitations or incomplete onboarding, and explain which records block deletion.
 
