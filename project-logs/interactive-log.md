@@ -1,3 +1,19 @@
+## 2026-12-08 — Usy partner program overview (T-1122)
+
+- Route general partner program questions to a localized overview of both programs with one application button per program.
+- Cover the reported phrase, supported-language variants, all chat audiences, program-specific questions, and explicit sales contact requests in the Usy product knowledge suite.
+
+## 2026-12-08 — Usy application program selection (T-1121)
+
+- Production verification opens both partner application URLs. The app can reuse the form when navigating between those URLs, so the form updates the selected program and category when its route defaults change.
+- Keep the applicant's existing form details during the switch.
+
+## 2026-12-08 — Usy partner program guidance (T-1120)
+
+- Explain the Work With Us and Reseller & Enterprise programs in Usy and open the matching application form.
+- Route localized partner program questions to deterministic guidance and public navigation actions. The application opens with the intended program preselected and remains an explicit form submission.
+- Verify program explanations, action destinations, language detection, and the sales contact flow. Check both live application URLs for their selected program and initial category. Exercise the chat endpoint with a stubbed guest session. A full local HTTP smoke test returns 500 in the development environment.
+
 ## 2026-12-06 — Dependency security updates (T-1119)
 
 - Resolve the five blocking advisories on the affiliate checkout pull request by upgrading cross-spawn, DOMPurify, and ws to patched releases.

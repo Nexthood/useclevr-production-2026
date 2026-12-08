@@ -1,3 +1,22 @@
+## 2026-12-08 — Usy partner program overview (T-1122)
+
+- Usy shows both program descriptions and application buttons for general partner program questions.
+
+## Previous Interaction
+
+## 2026-12-08 — Usy application program selection (T-1121)
+
+- The public application updates the program and category to match Usy's destination while preserving form details.
+
+## Previous Interaction
+
+## 2026-12-08 — Usy partner program guidance (T-1120)
+
+- Usy explains Work With Us and Reseller & Enterprise and opens the public partner application with the chosen program preselected.
+- The Usy product knowledge suite checks both programs for signed-in users and guests. Both application destinations select the expected program and initial category.
+
+## Previous Interaction
+
 ## 2026-12-06 — Dependency security updates (T-1119)
 
 - The affiliate checkout branch pins patched cross-spawn, DOMPurify, and ws releases and validates the dependency graph with the existing security audit.

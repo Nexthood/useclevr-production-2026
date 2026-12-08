@@ -24,14 +24,36 @@ export function PartnerApplication({
   partnershipType?: string;
   program?: string;
 }) {
-  const [program, setProgram] = useState(
-    initialProgram === "reseller_enterprise" || enterprise.includes(partnershipType || "")
+  const requestedCategory = partnershipType ?? "";
+  const requestedProgram =
+    initialProgram === "reseller_enterprise" || enterprise.includes(requestedCategory)
       ? "reseller_enterprise"
-      : "work_with_us",
-  );
+      : "work_with_us";
+  const requestedOptions = requestedProgram === "work_with_us" ? sales : enterprise;
+  const defaultCategory = requestedOptions.includes(requestedCategory)
+    ? requestedCategory
+    : requestedOptions[0];
+  const [selection, setSelection] = useState({
+    requestedProgram,
+    requestedCategory,
+    program: requestedProgram,
+    category: defaultCategory,
+  });
+  // Navigation between program links can reuse the form. Update its choices
+  // when the URL selection changes, keeping the rest of the draft in place.
+  if (
+    selection.requestedProgram !== requestedProgram ||
+    selection.requestedCategory !== requestedCategory
+  ) {
+    setSelection({
+      requestedProgram,
+      requestedCategory,
+      program: requestedProgram,
+      category: defaultCategory,
+    });
+  }
+  const { program, category } = selection;
   const options = program === "work_with_us" ? sales : enterprise;
-  const suggested = options.includes(partnershipType || "") ? partnershipType! : options[0];
-  const [category, setCategory] = useState(suggested);
   const [startedAt] = useState(Date.now());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -98,9 +120,13 @@ export function PartnerApplication({
             value={program}
             disabled={busy}
             onChange={(e) => {
-              const value = e.target.value;
-              setProgram(value);
-              setCategory(value === "work_with_us" ? sales[0] : enterprise[0]);
+              const program =
+                e.target.value === "reseller_enterprise" ? "reseller_enterprise" : "work_with_us";
+              setSelection({
+                ...selection,
+                program,
+                category: program === "work_with_us" ? sales[0] : enterprise[0],
+              });
             }}
           >
             <option value="work_with_us">Work With Us</option>
@@ -113,7 +139,7 @@ export function PartnerApplication({
             name="category"
             className={field}
             value={category}
-            onChange={(e) => setCategory(e.target.value)}
+            onChange={(e) => setSelection({ ...selection, category: e.target.value })}
           >
             {options.map((option) => (
               <option key={option}>{option}</option>

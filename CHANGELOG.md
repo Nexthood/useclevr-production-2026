@@ -2,6 +2,8 @@
 
 ### Added
 
+- Explain Work With Us and the Reseller & Enterprise program in Usy and open the matching application form.
+
 - Credit eligible subscription purchases to the Endorsely affiliate who referred the customer.
 
 - Show Delete beside View on every commercial partner row so superadmins can review eligibility and remove test accounts for email reuse.
@@ -36,6 +38,10 @@
 - Locked historical datasets stay visible with their names, sizes, and dates, and reopen automatically the moment the subscription reactivates.
 
 ### Fixed
+
+- Show both partner programs and their application buttons when users ask Usy for a general partner program overview.
+
+- Update the partner program selection when a user opens a different application from Usy while keeping the entered form details.
 
 - Update application dependencies to address published security advisories.
 

@@ -1,3 +1,15 @@
+## 2026-12-08 — Usy partner program overview (T-1122)
+
+- Recognize general partner program questions in Usy.
+
+## 2026-12-08 — Usy application program selection (T-1121)
+
+- Synchronize partner form selection with program navigation in Usy.
+
+## 2026-12-08 — Usy partner program guidance (T-1120)
+
+- Add multilingual Usy explanations and public application buttons for both partner programs.
+
 ## 2026-12-06 — Dependency security updates (T-1119)
 
 - Resolve the affiliate checkout pull request’s blocking dependency advisories with patched releases.

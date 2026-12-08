@@ -229,3 +229,41 @@ export const usyAgentPassportAnswers: Record<SupportedUsyLanguage, string> = {
   romanian: "Agent Trust Passport înregistrează identitatea stabilă a Clevr AI Analyst, persoana responsabilă, scopul, domeniul declarat, riscul declarat de proprietar și ciclul de viață descriptiv. Utilizatorii autentificați își gestionează propriul pașaport și consultă noile urme asociate în AI Governance → Transparency. Urmele istorice rămân neatribuite; cererile Eclipse Mode nu sunt stocate. Ciclul de viață și declarațiile de risc nu impun restricții de execuție, nu acordă permisiuni, nu verifică identitatea și nu constituie certificare de securitate. Usy explică funcția fără să citească sau să modifice pașaportul tău. Companiile îl folosesc pentru a documenta responsabilitatea și utilizarea declarată a AI. Identitatea persistă în cont la schimbarea furnizorului sau modelului. Creează sau consultă pașaportul în AI Governance → Transparency → Agent Trust Passport. Nivelurile de risc (unclassified, low, medium, high) și stările (draft, active, retired) sunt declarații ale proprietarului, nu evaluări automate. Pașaportul nu garantează conformitatea cu reglementările.",
   swedish: "Agent Trust Passport dokumenterar Clevr AI Analysts stabila identitet, ansvariga mänskliga ägare, syfte, deklarerade omfattning, ägarens deklarerade risk och beskrivande livscykel. Inloggade användare hanterar sitt eget pass och ser nya länkade analysspår under AI Governance → Transparency. Historiska spår förblir utan koppling; förfrågningar i Eclipse Mode lagras inte. Livscykeln och riskdeklarationerna tillämpar inga körningsbegränsningar, ger inga behörigheter, verifierar ingen identitet och utgör ingen säkerhetscertifiering. Usy förklarar funktionen utan att läsa eller ändra ditt pass. Företag använder det för att dokumentera ansvar och deklarerad AI-användning. Identiteten består inom kontot vid byte av leverantör eller modell. Skapa eller visa passet under AI Governance → Transparency → Agent Trust Passport. Risknivåer (unclassified, low, medium, high) och livscykelvärden (draft, active, retired) är ägarens deklarationer, inte automatiska bedömningar. Passet garanterar inte regelefterlevnad.",
 };
+
+export const usyPartnerProgramAnswers: Record<
+  SupportedUsyLanguage,
+  { workWithUs: string; reseller: string }
+> = {
+  english: {
+    workWithUs: "Work With Us is for Independent Sales Partners and Referral Partners who introduce UseClevr to potential customers. Choose your role in the application form. The partner team reviews your application.",
+    reseller: "The Reseller & Enterprise program is for businesses that want to resell, implement, or distribute UseClevr. The form covers Authorized Resellers, managed service providers (MSPs), system integrators, consultancies, and other enterprise partnerships. The partner team reviews your application.",
+  },
+  german: {
+    workWithUs: "Work With Us richtet sich an selbstständige Vertriebspartner und Empfehlungspartner, die UseClevr potenziellen Kunden vorstellen. Wähle im Bewerbungsformular deine Rolle. Das Partnerteam prüft deine Bewerbung.",
+    reseller: "Das Reseller- und Enterprise-Programm richtet sich an Unternehmen, die UseClevr weiterverkaufen, bei Kunden einführen oder vertreiben möchten. Im Formular findest du unter anderem die Optionen Authorized Reseller, IT-Dienstleister (MSP), Systemintegrator und Unternehmensberatung. Das Partnerteam prüft deine Bewerbung.",
+  },
+  dutch: {
+    workWithUs: "Work With Us is voor onafhankelijke verkooppartners en doorverwijspartners die UseClevr bij potentiële klanten introduceren. Kies je rol in het aanmeldformulier. Het partnerteam beoordeelt je aanvraag.",
+    reseller: "Het Reseller & Enterprise-programma is voor bedrijven die UseClevr willen doorverkopen, implementeren of distribueren. In het formulier staan onder meer opties voor erkende resellers, IT-dienstverleners, systeemintegrators en adviesbureaus. Het partnerteam beoordeelt je aanvraag.",
+  },
+  french: {
+    workWithUs: "Work With Us s’adresse aux partenaires commerciaux indépendants et aux partenaires de recommandation qui présentent UseClevr à des clients potentiels. Choisissez votre rôle dans le formulaire. L’équipe partenaires examine votre candidature.",
+    reseller: "Le programme Reseller & Enterprise s’adresse aux entreprises qui souhaitent revendre, déployer ou distribuer UseClevr. Le formulaire propose notamment des options pour les revendeurs agréés, les prestataires informatiques, les intégrateurs et les cabinets de conseil. L’équipe partenaires examine votre candidature.",
+  },
+  spanish: {
+    workWithUs: "Work With Us está dirigido a socios de ventas independientes y socios de referencia que presentan UseClevr a posibles clientes. Elige tu función en el formulario. El equipo de socios revisa tu solicitud.",
+    reseller: "El programa Reseller & Enterprise está dirigido a empresas que quieren revender, implementar o distribuir UseClevr. El formulario incluye opciones para revendedores autorizados, proveedores de servicios gestionados, integradores y consultoras. El equipo de socios revisa tu solicitud.",
+  },
+  hungarian: {
+    workWithUs: "A Work With Us program független értékesítési partnereknek és ajánlópartnereknek szól, akik bemutatják a UseClevrt a lehetséges ügyfeleknek. Válaszd ki a szerepedet a jelentkezési űrlapon. A partnercsapat elbírálja a jelentkezésedet.",
+    reseller: "A Reseller & Enterprise program olyan cégeknek szól, amelyek a UseClevrt továbbértékesítenék, bevezetnék vagy forgalmaznák. Az űrlapon többek között hivatalos viszonteladók, IT-szolgáltatók, rendszerintegrátorok és tanácsadók jelentkezhetnek. A partnercsapat elbírálja a jelentkezésedet.",
+  },
+  romanian: {
+    workWithUs: "Work With Us se adresează partenerilor independenți de vânzări și partenerilor de recomandare care prezintă UseClevr potențialilor clienți. Alege rolul în formular. Echipa de parteneriate îți analizează cererea.",
+    reseller: "Programul Reseller & Enterprise se adresează companiilor care vor să revândă, să implementeze sau să distribuie UseClevr. Formularul include opțiuni pentru revânzători autorizați, furnizori de servicii IT, integratori și consultanți. Echipa de parteneriate îți analizează cererea.",
+  },
+  swedish: {
+    workWithUs: "Work With Us riktar sig till oberoende försäljningspartner och rekommendationspartner som presenterar UseClevr för potentiella kunder. Välj din roll i ansökningsformuläret. Partnerteamet granskar din ansökan.",
+    reseller: "Reseller & Enterprise-programmet riktar sig till företag som vill sälja vidare, införa eller distribuera UseClevr. Formuläret har bland annat alternativ för auktoriserade återförsäljare, IT-tjänsteleverantörer, systemintegratörer och konsulter. Partnerteamet granskar din ansökan.",
+  },
+};

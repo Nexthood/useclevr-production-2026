@@ -15,6 +15,7 @@ import {
 import {
   getPlanSummary,
   usyAgentPassportAnswers,
+  usyPartnerProgramAnswers,
   supportedUsyLanguageLabel,
   usyClevrSyncFacts,
   usyCreditCostFacts,
@@ -38,7 +39,7 @@ import {
   validateContactMessage,
 } from "@/lib/usy/contact";
 import { detectUsyLanguage, normalizeUsyText } from "@/lib/usy/language";
-import { getLocalizedActionButton, usyActionRegistry, type UsyActionId } from "@/lib/usy/actions";
+import { getLocalizedActionButton, type UsyActionId } from "@/lib/usy/actions";
 import type { SupportedUsyLanguage, UsyChatResponse, UsyContactDraft, UsyContext, UsyIntent, UsyRole, UsyActionButton } from "@/lib/usy/types";
 
 type ProductIntentId =
@@ -79,6 +80,13 @@ type ProductIntentRule = {
   actions?: UsyActionId[];
 };
 
+const workWithUsQuestionPattern =
+  /\b(work with us|independent sales partner|referral partner|vertriebspartner|empfehlungspartner|verkooppartner|partenaire commercial independant|socio de ventas independiente|ajanlopartner|partener de recomandare|forsaljningspartner)\b/;
+const resellerQuestionPattern =
+  /\b(resell|resellers?|resellerpartner|resellerprogramm|wiederverkauf|wiederverkaufer|revendeurs?|revendeur agree|revendedores?|viszontelado(?:i|kent)?|revanzator(?:i)?|aterforsaljar(?:partner|program(?:met)?)|aterforsaljare)\b/;
+
+const partnerProgramQuestionPattern =
+  /\b(partner programs?|partner programmes?|partner ?programme?|partnerprogramma(?:s)?|programmes? de partenariat|programas? de socios|program(?:ul)? de parteneriat|partnerprogram(?:met|men)?)\b/;
 const fallbackFollowUps = ["Upload my first dataset", "Explain my dashboard", "How do AI credits work?", "Contact support"];
 const pricingFollowUps = ["Compare Free vs Pro", "Upgrade to Pro", "Business plan", "Billing & invoices"];
 const platformRoles: UsyRole[] = ["admin", "superadmin"];
@@ -1053,7 +1061,26 @@ function routeUsyReply(input: Parameters<typeof buildUsyReply>[0]): UsyChatRespo
   const existingContactDraft = input.contactDraft;
   const hasCompleteContactDraft = existingContactDraft && missingContactFields(existingContactDraft).length === 0;
   const isExplicitContactRequest = isContactRequest(question);
-  
+
+  const partnerQuestion = normalized.replace(/-/g, " ").replace(/\s+/g, " ");
+  const workWithUs = workWithUsQuestionPattern.test(partnerQuestion);
+  const reseller = resellerQuestionPattern.test(partnerQuestion);
+  const overview = !workWithUs && !reseller && partnerProgramQuestionPattern.test(partnerQuestion);
+  if ((workWithUs || reseller || overview) && !isContactRequest(question, { allowDepartmentHint: false })) {
+    const copy = usyPartnerProgramAnswers[language];
+    const answers: string[] = [];
+    const actions: UsyActionId[] = [];
+    if (workWithUs || overview) {
+      answers.push(copy.workWithUs);
+      actions.push("OPEN_WORK_WITH_US_APPLICATION");
+    }
+    if (reseller || overview) {
+      answers.push(copy.reseller);
+      actions.push("OPEN_RESELLER_APPLICATION");
+    }
+    return knowledgeAnswer(answers.join("\n\n"), [], "product_information", language, actions);
+  }
+
   if (
     existingContactDraft && !isExplicitContactRequest &&
     (isProductTopicQuestion(normalized, context.role) || (hasCompleteContactDraft && !existingContactDraft.awaitingConfirmation))
