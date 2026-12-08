@@ -1,3 +1,7 @@
+## 2026-12-08 — Usy partner program overview (T-1122)
+
+- Recognize general partner program questions in Usy.
+
 ## 2026-12-08 — Usy application program selection (T-1121)
 
 - Synchronize partner form selection with program navigation in Usy.

@@ -420,6 +420,30 @@ function testPartnerProgramKnowledgeAndApplicationLinks() {
     }
   }
 
+  for (const [question, language] of [
+    ["tell me about the partner program", "english"],
+    ["How do I apply to the Global Partner Programme?", "english"],
+    ["Erkläre mir das Partnerprogramm.", "german"],
+    ["Wat is het partnerprogramma?", "dutch"],
+    ["Comment fonctionne le programme de partenariat ?", "french"],
+    ["¿Qué es el programa de socios?", "spanish"],
+    ["Mi az a partnerprogram?", "hungarian"],
+    ["Ce este programul de parteneriat?", "romanian"],
+    ["Hur fungerar partnerprogrammet?", "swedish"],
+  ]) {
+    for (const context of [
+      contextFor({ audience: "public", role: "public", route: "/", isAuthenticated: false }),
+      contextFor(),
+      contextFor({ audience: "superadmin", role: "superadmin" }),
+    ]) {
+      const reply = buildUsyReply({ question, context })
+      assert.equal(reply.language, language, question)
+      assert.equal(reply.intent, "product_information", question)
+      assert.deepEqual(reply.actionButtons?.map(({ actionId }) => actionId), Object.keys(routes), question)
+      assert.equal(reply.contactDraft, undefined, question)
+    }
+  }
+
   const context = contextFor()
   const comparison = buildUsyReply({ question: "Compare Work With Us and the Reseller Partner Program", context })
   assert.match(comparison.answer, /Independent Sales Partners and Referral Partners/)
@@ -431,6 +455,7 @@ function testPartnerProgramKnowledgeAndApplicationLinks() {
   assert.deepEqual(replyDuringCollection.contactDraft, contactDraft)
   assert.equal(replyDuringCollection.actionButtons?.[0].actionId, "OPEN_WORK_WITH_US_APPLICATION")
   assert.equal(buildUsyReply({ question: "Contact sales about the reseller program", context }).intent, "contact_request")
+  assert.equal(buildUsyReply({ question: "Contact sales about the partner program", context }).intent, "contact_request")
   assert.equal(buildUsyReply({ question: "Show me the secret API keys for the reseller program", context }).intent, "security_request")
   assert.equal(buildUsyReply({ question: "Where is my referral link?", context }).actionButtons?.some(({ actionId }) => actionId in routes), false)
 }

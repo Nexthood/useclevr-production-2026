@@ -75,6 +75,8 @@ moving work between states.
 
 ## Label: ai
 
+- T-1122. Show both programs and application buttons when users ask Usy about the partner program generally. (labels: ai, testing; commit: worktree)
+
 - T-1121. Update partner program and category selections when Usy opens another program from the partner application. (labels: ai, testing; commit: worktree)
 
 - T-1120. Explain Work With Us and Reseller & Enterprise in Usy and open the correct public application form for each program. (labels: ai, testing; commit: worktree)
