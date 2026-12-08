@@ -85,6 +85,8 @@ const workWithUsQuestionPattern =
 const resellerQuestionPattern =
   /\b(resell|resellers?|resellerpartner|resellerprogramm|wiederverkauf|wiederverkaufer|revendeurs?|revendeur agree|revendedores?|viszontelado(?:i|kent)?|revanzator(?:i)?|aterforsaljar(?:partner|program(?:met)?)|aterforsaljare)\b/;
 
+const partnerProgramQuestionPattern =
+  /\b(partner programs?|partner programmes?|partner ?programme?|partnerprogramma(?:s)?|programmes? de partenariat|programas? de socios|program(?:ul)? de parteneriat|partnerprogram(?:met|men)?)\b/;
 const fallbackFollowUps = ["Upload my first dataset", "Explain my dashboard", "How do AI credits work?", "Contact support"];
 const pricingFollowUps = ["Compare Free vs Pro", "Upgrade to Pro", "Business plan", "Billing & invoices"];
 const platformRoles: UsyRole[] = ["admin", "superadmin"];
@@ -1063,15 +1065,16 @@ function routeUsyReply(input: Parameters<typeof buildUsyReply>[0]): UsyChatRespo
   const partnerQuestion = normalized.replace(/-/g, " ").replace(/\s+/g, " ");
   const workWithUs = workWithUsQuestionPattern.test(partnerQuestion);
   const reseller = resellerQuestionPattern.test(partnerQuestion);
-  if ((workWithUs || reseller) && !isContactRequest(question, { allowDepartmentHint: false })) {
+  const overview = !workWithUs && !reseller && partnerProgramQuestionPattern.test(partnerQuestion);
+  if ((workWithUs || reseller || overview) && !isContactRequest(question, { allowDepartmentHint: false })) {
     const copy = usyPartnerProgramAnswers[language];
     const answers: string[] = [];
     const actions: UsyActionId[] = [];
-    if (workWithUs) {
+    if (workWithUs || overview) {
       answers.push(copy.workWithUs);
       actions.push("OPEN_WORK_WITH_US_APPLICATION");
     }
-    if (reseller) {
+    if (reseller || overview) {
       answers.push(copy.reseller);
       actions.push("OPEN_RESELLER_APPLICATION");
     }

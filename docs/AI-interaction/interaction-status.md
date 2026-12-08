@@ -1,3 +1,9 @@
+## 2026-12-08 — Usy partner program overview (T-1122)
+
+- Usy shows both program descriptions and application buttons for general partner program questions.
+
+## Previous Interaction
+
 ## 2026-12-08 — Usy application program selection (T-1121)
 
 - The public application updates the program and category to match Usy's destination while preserving form details.

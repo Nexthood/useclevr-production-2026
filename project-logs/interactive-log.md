@@ -1,3 +1,8 @@
+## 2026-12-08 — Usy partner program overview (T-1122)
+
+- Route general partner program questions to a localized overview of both programs with one application button per program.
+- Cover the reported phrase, supported-language variants, all chat audiences, program-specific questions, and explicit sales contact requests in the Usy product knowledge suite.
+
 ## 2026-12-08 — Usy application program selection (T-1121)
 
 - Production verification opens both partner application URLs. The app can reuse the form when navigating between those URLs, so the form updates the selected program and category when its route defaults change.
