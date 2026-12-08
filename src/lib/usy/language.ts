@@ -16,7 +16,7 @@ export function detectUsyLanguage(question: string): SupportedUsyLanguage {
 
   if (/[àçèêëïôùûœ]/i.test(question)) return "french";
   if (
-    /\b(agentenpass|agentenpasses|erzahl|erklare|deutsch|bitte|kontakt|kontaktiere|sprichst|sprechen|senden|bestatigen|bestaetigen|kannst du|kann ich|wie kann|was ist|was kann|was kostet|was enthalt|enthalt|enthalten|welche|daten|deine|gib mir|zeige mir|fur wen|für wen|gedacht|hochladen|rechnung|gutschrift|schlussel|schlüssel|datensatz|bericht|umsatz|marge|lager|handler|händler|verkauf|verkaufsanalyse|prognose|unterstutzung|unterstuetzung)\b/.test(
+    /\b(agentenpass|agentenpasses|erzahl|erklare|deutsch|bitte|kontakt|kontaktiere|sprichst|sprechen|senden|bestatigen|bestaetigen|kannst du|kann ich|wie kann|wie werde ich|wo bewerbe ich mich|bewerben|offne|oeffne|was ist|was kann|was kostet|was enthalt|enthalt|enthalten|welche|daten|deine|gib mir|zeige mir|fur wen|für wen|gedacht|hochladen|rechnung|gutschrift|schlussel|schlüssel|datensatz|bericht|umsatz|marge|lager|handler|händler|verkauf|verkaufsanalyse|prognose|unterstutzung|unterstuetzung)\b/.test(
       normalized,
     )
   ) {

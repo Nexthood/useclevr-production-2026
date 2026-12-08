@@ -78,7 +78,7 @@ export function detectContactCategory(message: string): UsyContactCategory | nul
   return categoryKeywords.find(([, keywords]) => keywords.some((keyword) => matchesKeyword(normalized, keyword)))?.[0] ?? null;
 }
 
-export function isContactRequest(message: string) {
+export function isContactRequest(message: string, { allowDepartmentHint = true } = {}) {
   const normalized = normalizeUsyText(message);
   const contactVerb = /\b(contact|speak|talk|connect|reach|message|email|call|support ticket)\b/.test(normalized) ||
     /\b(kontakt|kontaktiere|kontaktieren|sprechen|spreek|contact|contacter|parler|joindre|message|email|appeler|hablar|contactar|beszelni|kapcsolat|vorbesc|contactez|kontakta|kontaktar|prata med|komma i kontakt)\b/.test(normalized);
@@ -87,7 +87,7 @@ export function isContactRequest(message: string) {
   // recipient requires a request phrase; a bare "agent" is not contact intent.
   const humanRequest = /^(human|agent|representative|humain|representant)$/.test(normalized) ||
     /\b(?:need|want|request|ask for|get me|find me) (?:to speak to |to talk to |a |an )?(?:human(?: agent| representative)?|agent|representative)(?=$|[?.]| (?:please|about|for|to|who)\b)/.test(normalized);
-  return contactVerb || humanRequest || (department && /\b(help|request|need|want|please|with|about|behover|hjalp|vill)\b/.test(normalized));
+  return contactVerb || humanRequest || (allowDepartmentHint && department && /\b(help|request|need|want|please|with|about|behover|hjalp|vill)\b/.test(normalized));
 }
 
 export function isConfirmation(message: string) {

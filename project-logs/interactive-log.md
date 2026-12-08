@@ -1,3 +1,9 @@
+## 2026-12-08 — Usy partner program guidance (T-1120)
+
+- Explain the Work With Us and Reseller & Enterprise programs in Usy and open the matching application form.
+- Route localized partner program questions to deterministic guidance and public navigation actions. The application opens with the intended program preselected and remains an explicit form submission.
+- Verify program explanations, action destinations, language detection, and the sales contact flow. Check both live application URLs for their selected program and initial category. Exercise the chat endpoint with a stubbed guest session. A full local HTTP smoke test returns 500 in the development environment.
+
 ## 2026-12-06 — Dependency security updates (T-1119)
 
 - Resolve the five blocking advisories on the affiliate checkout pull request by upgrading cross-spawn, DOMPurify, and ws to patched releases.

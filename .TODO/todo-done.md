@@ -75,6 +75,8 @@ moving work between states.
 
 ## Label: ai
 
+- T-1120. Explain Work With Us and Reseller & Enterprise in Usy and open the correct public application form for each program. (labels: ai, testing; commit: worktree)
+
 - T-1099. Route multilingual Passport questions to accurate product knowledge and authenticated navigation; distinguish explicit human contact and technical problems. (labels: ai, testing, security; commit: 3cb091fa)
 
 - T-1098. Explain Agent Trust Passport in all eight Usy languages, open the authenticated owner Transparency section, retain contact-flow boundaries, and validate role, navigation, language, and Usy regressions. (labels: ai, ui, testing; commit: worktree)
