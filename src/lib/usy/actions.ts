@@ -20,6 +20,8 @@ export type UsyActionId =
   | "OPEN_ACCOUNTANCY"
   | "OPEN_AGENT_PASSPORT"
   | "OPEN_AI_GOVERNANCE"
+  | "OPEN_WORK_WITH_US_APPLICATION"
+  | "OPEN_RESELLER_APPLICATION"
   | "OPEN_SUPPORT"
   | "CONTACT_SALES"
   | "CONTACT_BILLING"
@@ -130,6 +132,16 @@ export const usyActionRegistry: Record<UsyActionId, UsyAction> = {
     requiresAuth: true,
     requiresRole: "admin",
   },
+  OPEN_WORK_WITH_US_APPLICATION: {
+    id: "OPEN_WORK_WITH_US_APPLICATION",
+    route: "/partners/apply?program=work_with_us",
+    requiresAuth: false,
+  },
+  OPEN_RESELLER_APPLICATION: {
+    id: "OPEN_RESELLER_APPLICATION",
+    route: "/partners/apply?program=reseller_enterprise",
+    requiresAuth: false,
+  },
   OPEN_SUPPORT: {
     id: "OPEN_SUPPORT",
     route: "/app/settings/activity",
@@ -184,6 +196,8 @@ const actionLabels: Record<SupportedUsyLanguage, Record<UsyActionId, string>> = 
     OPEN_ACCOUNTANCY: "Open accountancy",
     OPEN_AGENT_PASSPORT: "Open Agent Trust Passport",
     OPEN_AI_GOVERNANCE: "Open AI governance",
+    OPEN_WORK_WITH_US_APPLICATION: "Apply for Work With Us",
+    OPEN_RESELLER_APPLICATION: "Apply as a Reseller Partner",
     OPEN_SUPPORT: "Open support",
     CONTACT_SALES: "Contact Sales",
     CONTACT_BILLING: "Contact Billing",
@@ -210,6 +224,8 @@ const actionLabels: Record<SupportedUsyLanguage, Record<UsyActionId, string>> = 
     OPEN_ACCOUNTANCY: "Accountancy öffnen",
     OPEN_AGENT_PASSPORT: "Agent Trust Passport öffnen",
     OPEN_AI_GOVERNANCE: "AI Governance öffnen",
+    OPEN_WORK_WITH_US_APPLICATION: "Für Work With Us bewerben",
+    OPEN_RESELLER_APPLICATION: "Als Reseller-Partner bewerben",
     OPEN_SUPPORT: "Support öffnen",
     CONTACT_SALES: "Sales kontaktieren",
     CONTACT_BILLING: "Billing kontaktieren",
@@ -236,6 +252,8 @@ const actionLabels: Record<SupportedUsyLanguage, Record<UsyActionId, string>> = 
     OPEN_ACCOUNTANCY: "Ouvrir Accountancy",
     OPEN_AGENT_PASSPORT: "Ouvrir Agent Trust Passport",
     OPEN_AI_GOVERNANCE: "Ouvrir AI Governance",
+    OPEN_WORK_WITH_US_APPLICATION: "Postuler à Work With Us",
+    OPEN_RESELLER_APPLICATION: "Postuler comme partenaire revendeur",
     OPEN_SUPPORT: "Ouvrir le support",
     CONTACT_SALES: "Contacter Sales",
     CONTACT_BILLING: "Contacter Billing",
@@ -262,6 +280,8 @@ const actionLabels: Record<SupportedUsyLanguage, Record<UsyActionId, string>> = 
     OPEN_ACCOUNTANCY: "Abrir accountancy",
     OPEN_AGENT_PASSPORT: "Abrir Agent Trust Passport",
     OPEN_AI_GOVERNANCE: "Abrir AI governance",
+    OPEN_WORK_WITH_US_APPLICATION: "Solicitar acceso a Work With Us",
+    OPEN_RESELLER_APPLICATION: "Solicitar ser socio revendedor",
     OPEN_SUPPORT: "Abrir soporte",
     CONTACT_SALES: "Contactar Ventas",
     CONTACT_BILLING: "Contactar Facturación",
@@ -288,6 +308,8 @@ const actionLabels: Record<SupportedUsyLanguage, Record<UsyActionId, string>> = 
     OPEN_ACCOUNTANCY: "Deschide accountancy",
     OPEN_AGENT_PASSPORT: "Deschide Agent Trust Passport",
     OPEN_AI_GOVERNANCE: "Deschide AI governance",
+    OPEN_WORK_WITH_US_APPLICATION: "Aplică la Work With Us",
+    OPEN_RESELLER_APPLICATION: "Aplică pentru a deveni partener revânzător",
     OPEN_SUPPORT: "Deschide suportul",
     CONTACT_SALES: "Contactează Vânzări",
     CONTACT_BILLING: "Contactează Facturare",
@@ -314,6 +336,8 @@ const actionLabels: Record<SupportedUsyLanguage, Record<UsyActionId, string>> = 
     OPEN_ACCOUNTANCY: "Accountancy megnyitása",
     OPEN_AGENT_PASSPORT: "Agent Trust Passport megnyitása",
     OPEN_AI_GOVERNANCE: "AI Governance megnyitása",
+    OPEN_WORK_WITH_US_APPLICATION: "Jelentkezés a Work With Us programra",
+    OPEN_RESELLER_APPLICATION: "Jelentkezés viszonteladó partnernek",
     OPEN_SUPPORT: "Support megnyitása",
     CONTACT_SALES: "Sales kapcsolat",
     CONTACT_BILLING: "Billing kapcsolat",
@@ -340,6 +364,8 @@ const actionLabels: Record<SupportedUsyLanguage, Record<UsyActionId, string>> = 
     OPEN_ACCOUNTANCY: "Accountancy openen",
     OPEN_AGENT_PASSPORT: "Agent Trust Passport openen",
     OPEN_AI_GOVERNANCE: "AI governance openen",
+    OPEN_WORK_WITH_US_APPLICATION: "Aanmelden voor Work With Us",
+    OPEN_RESELLER_APPLICATION: "Aanmelden als resellerpartner",
     OPEN_SUPPORT: "Support openen",
     CONTACT_SALES: "Contact Sales",
     CONTACT_BILLING: "Contact Billing",
@@ -366,6 +392,8 @@ const actionLabels: Record<SupportedUsyLanguage, Record<UsyActionId, string>> = 
     OPEN_ACCOUNTANCY: "Öppna Accountancy",
     OPEN_AGENT_PASSPORT: "Öppna Agent Trust Passport",
     OPEN_AI_GOVERNANCE: "Öppna AI Governance",
+    OPEN_WORK_WITH_US_APPLICATION: "Ansök till Work With Us",
+    OPEN_RESELLER_APPLICATION: "Ansök som återförsäljarpartner",
     OPEN_SUPPORT: "Öppna support",
     CONTACT_SALES: "Kontakta Sales",
     CONTACT_BILLING: "Kontakta Billing",
@@ -394,6 +422,8 @@ const actionTypes: Record<UsyActionId, "navigation" | "contact" | "conversation"
   OPEN_ACCOUNTANCY: "navigation",
   OPEN_AGENT_PASSPORT: "navigation",
   OPEN_AI_GOVERNANCE: "navigation",
+  OPEN_WORK_WITH_US_APPLICATION: "navigation",
+  OPEN_RESELLER_APPLICATION: "navigation",
   OPEN_SUPPORT: "navigation",
   CONTACT_SALES: "contact",
   CONTACT_BILLING: "contact",

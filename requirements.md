@@ -16,6 +16,8 @@ Text rules for this file:
 
 ## Global Partner Program
 
+- Usy explains Work With Us and Reseller & Enterprise in the detected language and opens the public partner application with the requested program preselected. General partner program questions show both programs and both application buttons.
+
 - Native partner signing requires an expiring single-use invitation, one-time email verification, complete immutable agreement review, explicit versioned electronic-signature consent, the approved signer's typed legal name and an affirmative action; the authorized company signer completes an independent email-verified countersignature after the partner.
 - Native signing records UTC action/verification times, exact document and snapshot hashes, signer references and privacy-limited security context in append-only Ed25519-attested receipts; the company receipt binds the partner receipt and a signed manifest binds the source PDF, final PDF and both receipts.
 - Native execution retains source pages, adds an evidence certificate, privately archives encrypted source/final PDFs and evidence, and emails both parties the final PDF and manifest; it grants no qualified-signature claim, commercial activation, commissions or payouts. Dropbox Sign remains supported.
