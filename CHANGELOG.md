@@ -2,6 +2,8 @@
 
 ### Added
 
+- Explain Work With Us and the Reseller & Enterprise program in Usy and open the matching application form.
+
 - Credit eligible subscription purchases to the Endorsely affiliate who referred the customer.
 
 - Show Delete beside View on every commercial partner row so superadmins can review eligibility and remove test accounts for email reuse.

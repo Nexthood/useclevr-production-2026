@@ -1,3 +1,7 @@
+## 2026-12-08 — Usy partner program guidance (T-1120)
+
+- Add multilingual Usy explanations and public application buttons for both partner programs.
+
 ## 2026-12-06 — Dependency security updates (T-1119)
 
 - Resolve the affiliate checkout pull request’s blocking dependency advisories with patched releases.
