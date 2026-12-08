@@ -1,3 +1,9 @@
+## 2026-12-08 — Usy application program selection (T-1121)
+
+- The public application updates the program and category to match Usy's destination while preserving form details.
+
+## Previous Interaction
+
 ## 2026-12-08 — Usy partner program guidance (T-1120)
 
 - Usy explains Work With Us and Reseller & Enterprise and opens the public partner application with the chosen program preselected.

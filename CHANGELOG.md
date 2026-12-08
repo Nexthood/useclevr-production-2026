@@ -39,6 +39,8 @@
 
 ### Fixed
 
+- Update the partner program selection when a user opens a different application from Usy while keeping the entered form details.
+
 - Update application dependencies to address published security advisories.
 
 - Let superadmins delete eligible pending and rejected partner accounts with unused invitations or incomplete onboarding, and explain which records block deletion.

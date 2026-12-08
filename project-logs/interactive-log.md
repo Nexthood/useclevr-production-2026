@@ -1,3 +1,8 @@
+## 2026-12-08 — Usy application program selection (T-1121)
+
+- Production verification opens both partner application URLs. The app can reuse the form when navigating between those URLs, so the form updates the selected program and category when its route defaults change.
+- Keep the applicant's existing form details during the switch.
+
 ## 2026-12-08 — Usy partner program guidance (T-1120)
 
 - Explain the Work With Us and Reseller & Enterprise programs in Usy and open the matching application form.

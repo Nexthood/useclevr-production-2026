@@ -75,6 +75,8 @@ moving work between states.
 
 ## Label: ai
 
+- T-1121. Update partner program and category selections when Usy opens another program from the partner application. (labels: ai, testing; commit: worktree)
+
 - T-1120. Explain Work With Us and Reseller & Enterprise in Usy and open the correct public application form for each program. (labels: ai, testing; commit: worktree)
 
 - T-1099. Route multilingual Passport questions to accurate product knowledge and authenticated navigation; distinguish explicit human contact and technical problems. (labels: ai, testing, security; commit: 3cb091fa)
