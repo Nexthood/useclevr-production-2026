@@ -1,3 +1,7 @@
+## 2026-12-08 — Usy application program selection (T-1121)
+
+- Synchronize partner form selection with program navigation in Usy.
+
 ## 2026-12-08 — Usy partner program guidance (T-1120)
 
 - Add multilingual Usy explanations and public application buttons for both partner programs.
