@@ -60,14 +60,21 @@ export function AvouchTracking({ nonce }: { nonce?: string }) {
 
   useEffect(() => {
     function carryReferral(event: MouseEvent) {
-      if (!pendingClick.current || getCookieConsent() || !(event.target instanceof Element)) return
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
+          event.shiftKey || event.altKey || getCookieConsent() || !(event.target instanceof Element)) return
+      const click = readAvouchClickFromUrl(new URL(window.location.href)) ?? pendingClick.current
+      if (!click) return
       const link = event.target.closest<HTMLAnchorElement>("a[href]:not([download])")
       if (!link || (link.target && link.target !== "_self")) return
       const url = new URL(link.href)
       if (url.origin !== window.location.origin || !/^\/(?:app(?:\/|$)|login\/?$|signup\/?$|register\/?$|subscription\/?$)/.test(url.pathname)) return
 
-      addAvouchReferralFragment(url, pendingClick.current)
-      link.href = url.href
+      if (url.hash && readAvouchClickFromUrl(url) !== click) return
+
+      // Let the browser carry the hash across a protected page's HTTP redirect to sign-in.
+      addAvouchReferralFragment(url, click)
+      event.preventDefault()
+      window.location.assign(url.href)
     }
 
     document.addEventListener("click", carryReferral, true)

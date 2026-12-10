@@ -107,12 +107,13 @@ function LoginForm() {
     const currentUrl = new URL(window.location.href);
     const destination = new URL(callbackUrl, currentUrl.origin);
     const pendingClick = !getCookieConsent() && readAvouchClickFromUrl(currentUrl);
-    if (pendingClick && destination.origin === currentUrl.origin) {
+    if (pendingClick && destination.origin === currentUrl.origin && !destination.hash) {
+      // A full navigation preserves the handoff through the authenticated dashboard redirect.
       addAvouchReferralFragment(destination, pendingClick);
-      router.replace(destination.pathname + destination.search + destination.hash);
-    } else {
-      router.replace(callbackUrl);
+      window.location.replace(destination.href);
+      return;
     }
+    router.replace(callbackUrl);
     router.refresh();
   };
 
