@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
+import { AVOUCH_REFERRAL_COOKIE, isAvouchClickId } from "@/lib/referrals/avouch";
 import { SQUARE_CALLBACK_PATH } from "@/integrations/retail/providers/square/square-oauth";
 import {
   applyRuntimeSecurityHeaders,
@@ -121,6 +122,23 @@ export default function proxy(request: NextRequest) {
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("x-useclevr-pathname", pathname);
   requestHeaders.set("Content-Security-Policy", cspHeader);
+
+  // A fragment survives browser redirects to sign-in without sending the referral to auth routes.
+  const avouchClick = nextUrl.searchParams.get(AVOUCH_REFERRAL_COOKIE);
+  if (
+    isProductionAppHost &&
+    request.method === "GET" &&
+    !pathname.startsWith("/api/") &&
+    request.headers.get("sec-fetch-dest") === "document" &&
+    isAvouchClickId(avouchClick)
+  ) {
+    const referralUrl = nextUrl.clone();
+    referralUrl.searchParams.delete(AVOUCH_REFERRAL_COOKIE);
+    referralUrl.hash = `${AVOUCH_REFERRAL_COOKIE}=${avouchClick}`;
+    const response = redirectWithCsp(request, referralUrl, cspHeader);
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  }
 
   if (isProductionAppHost && pathname === "/") {
     const appEntryUrl = nextUrl.clone();

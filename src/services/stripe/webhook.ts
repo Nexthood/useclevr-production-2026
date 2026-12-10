@@ -3,7 +3,7 @@ import { getDb } from "@/lib/db/index";
 import { recordActivity } from "@/lib/activity/activity-store";
 import { processPlanChange } from "@/lib/billing/credit-engine";
 import { getSubscriptionTierForStripePriceId, getSubscriptionIntervalForStripePriceId } from "@/lib/billing/launch-pricing";
-import { retrieveStripeSubscription } from "@/services/stripe/checkout";
+import { getCheckoutSessionUserId, retrieveStripeSubscription, usesAvouchClientReference } from "@/services/stripe/checkout";
 import { confirmReferralPaidConversion } from "@/lib/referrals/referral-lifecycle";
 import { profiles, users } from "@/lib/db/schema";
 import { and, eq } from "drizzle-orm";
@@ -162,7 +162,7 @@ async function syncCheckoutSession(
 
   const customerId = getStripeId(session.customer);
   const subscriptionId = getStripeId(session.subscription);
-  const userId = session.client_reference_id || session.metadata?.userId || null;
+  const userId = getCheckoutSessionUserId(session);
   const userEmail =
     session.customer_details?.email || session.customer_email || session.metadata?.userEmail || null;
 
@@ -171,7 +171,9 @@ async function syncCheckoutSession(
     subscriptionId,
     userId,
     userEmail,
-    lookupStrategy: userId ? "client_reference_id" : "metadata_userId",
+    lookupStrategy: !usesAvouchClientReference(session) && session.client_reference_id
+      ? "client_reference_id"
+      : "metadata_userId",
   })
 
   if (!customerId) {

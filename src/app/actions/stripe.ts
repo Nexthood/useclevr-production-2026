@@ -9,7 +9,8 @@ import { profiles } from "@/lib/db/schema"
 import { issueCheckoutToken, redeemCheckoutToken } from "@/lib/stripe/checkout-token"
 import {
   createStripeCheckoutSession,
-  ENDORSELY_REFERRAL_COOKIE,
+  getCheckoutSessionUserId,
+  readCheckoutReferrals,
   retrieveStripeCheckoutSession,
 } from "@/services/stripe/checkout"
 import { syncCheckoutSessionActivation } from "@/services/stripe/webhook"
@@ -57,7 +58,7 @@ export async function createCheckoutSession(productId: ProductId, returnUrl?: st
     plan: productId,
     successUrl,
     cancelUrl,
-    endorselyReferral: (await cookies()).get(ENDORSELY_REFERRAL_COOKIE)?.value,
+    ...readCheckoutReferrals(await cookies()),
   })
 }
 
@@ -68,7 +69,7 @@ export async function getCheckoutSession(sessionId: string) {
   }
 
   const checkoutSession = await retrieveStripeCheckoutSession(sessionId)
-  const checkoutUserId = checkoutSession.client_reference_id || checkoutSession.metadata?.userId
+  const checkoutUserId = getCheckoutSessionUserId(checkoutSession)
 
   if (checkoutUserId !== session.user.id) {
     return null
@@ -84,7 +85,7 @@ export async function syncVerifiedCheckoutSession(sessionId: string) {
   }
 
   const checkoutSession = await retrieveStripeCheckoutSession(sessionId)
-  const checkoutUserId = checkoutSession.client_reference_id || checkoutSession.metadata?.userId
+  const checkoutUserId = getCheckoutSessionUserId(checkoutSession)
 
   if (checkoutUserId !== session.user.id) {
     return null
@@ -102,7 +103,7 @@ export async function verifyCheckoutToken(token: string, stripeSessionId: string
   if (data.userId !== session.user.id) return null
 
   const checkoutSession = await retrieveStripeCheckoutSession(stripeSessionId)
-  const checkoutUserId = checkoutSession.client_reference_id || checkoutSession.metadata?.userId
+  const checkoutUserId = getCheckoutSessionUserId(checkoutSession)
   if (checkoutUserId !== session.user.id) return null
 
   return checkoutSession
