@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next"
 import type React from "react"
+import { Suspense } from "react"
 import { headers } from "next/headers"
 import { Inter } from "next/font/google"
 import { NoticeProvider } from "@/components/ui/notice-bar"
@@ -91,7 +92,9 @@ export default async function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
       <body className="flex flex-col min-h-screen transition-all duration-500 ease-in-out">
-        <AvouchTracking nonce={headerStore.get("x-nonce") ?? undefined} />
+        <Suspense fallback={null}>
+          <AvouchTracking nonce={headerStore.get("x-nonce") ?? undefined} />
+        </Suspense>
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
