@@ -47,6 +47,7 @@ export function setCookieConsent(
 
   if (typeof window !== "undefined") {
     window.localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify(consent))
+    window.dispatchEvent(new Event(COOKIE_CONSENT_KEY))
   }
 
   return consent

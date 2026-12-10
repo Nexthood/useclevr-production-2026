@@ -15,7 +15,7 @@ import { issueCheckoutToken } from "@/lib/stripe/checkout-token";
 import { debugError, debugWarn } from "@/lib/utils/debug";
 import {
   createStripeCheckoutSession,
-  ENDORSELY_REFERRAL_COOKIE,
+  readCheckoutReferrals,
   retrieveStripeCustomerCountry,
   StripeCheckoutConfigurationError,
 } from "@/services/stripe/checkout";
@@ -127,7 +127,7 @@ export async function POST(request: NextRequest) {
       successUrl,
       cancelUrl,
       metadata: checkoutPriceMetadata,
-      endorselyReferral: request.cookies.get(ENDORSELY_REFERRAL_COOKIE)?.value,
+      ...readCheckoutReferrals(request.cookies),
     });
 
     return NextResponse.json({

@@ -31,6 +31,7 @@
  * Run: pnpm test:billing-refund-lifecycle
  */
 import assert from "node:assert/strict"
+import type Stripe from "stripe"
 
 process.env.STRIPE_PRICE_PRO_EUR_MONTHLY = "price_pro_eur_monthly"
 process.env.STRIPE_PRICE_BUSINESS_EUR_MONTHLY = "price_business_eur_monthly"
@@ -202,6 +203,90 @@ function withMockStripe(modules: Awaited<ReturnType<typeof importModules>>) {
 }
 
 const tests: TestModule[] = [
+  {
+    name: "subscription Checkout sends at most one affiliate referral and preserves ownership metadata",
+    async run() {
+      const { checkout } = await importModules()
+      const avouch = "avtest-660d40af9c"
+      const endorsely = "0f747aba-3461-4c30-bc40-a722ef040fab"
+      const sessions: Stripe.Checkout.SessionCreateParams[] = []
+      checkout.__stripeCheckoutTestHooks.setStripeClientForTest({
+        prices: {
+          retrieve: async () => ({ active: true, recurring: { interval: "month" } }),
+        },
+        checkout: {
+          sessions: {
+            create: async (params: Stripe.Checkout.SessionCreateParams) => {
+              sessions.push(params)
+              return { url: "https://checkout.stripe.com/test" }
+            },
+          },
+        },
+      } as never)
+
+      try {
+        for (const [cookies, avouchWins, endorselyWins] of [
+          [{ useclevr_affiliate_consent: "1", sc_click: avouch }, true, false],
+          [{ endorsely_referral: endorsely }, false, true],
+          [{ useclevr_affiliate_consent: "1", sc_click: avouch, endorsely_referral: endorsely }, false, true],
+          [{ useclevr_affiliate_consent: "1", sc_click: avouch, endorsely_referral: "invalid" }, true, false],
+          [{ useclevr_affiliate_consent: "1", sc_click: "invalid value" }, false, false],
+          [{ useclevr_affiliate_consent: "1", sc_click: "x".repeat(41) }, false, false],
+          [{ useclevr_affiliate_consent: "1", sc_click: "" }, false, false],
+          [{ sc_click: avouch }, false, false],
+          [{}, false, false],
+        ] as const) {
+          const cookieJar = new Map(Object.entries(cookies))
+          await checkout.createStripeCheckoutSession({
+            userId: "user_refund",
+            userEmail: "refund@example.com",
+            priceId: "price_pro_eur_monthly",
+            plan: "pro_monthly",
+            successUrl: "https://app.useclevr.com/success",
+            cancelUrl: "https://app.useclevr.com/subscription",
+            metadata: { market: "eu", userId: "untrusted", sc_click: "untrusted" },
+            ...checkout.readCheckoutReferrals({
+              get: (name) => {
+                const value = cookieJar.get(name)
+                return value === undefined ? undefined : { value }
+              },
+            }),
+          })
+          const session = sessions.at(-1)!
+          assert.equal(session.mode, "subscription")
+          assert.equal(session.client_reference_id, avouchWins ? avouch : "user_refund")
+          assert.equal(session.metadata?.endorsely_referral, endorselyWins ? endorsely : undefined)
+          assert.deepEqual(session.subscription_data?.metadata, {
+            market: "eu",
+            userId: "user_refund",
+            userEmail: "refund@example.com",
+            subscriptionTier: "pro",
+            ...(avouchWins ? { sc_click: avouch } : {}),
+          })
+          const ownershipFields = {
+            mode: "subscription" as const,
+            client_reference_id: session.client_reference_id,
+            metadata: session.metadata,
+          } as Stripe.Checkout.Session
+          assert.equal(checkout.getCheckoutSessionUserId(ownershipFields), "user_refund")
+          if (avouchWins) {
+            assert.equal(checkout.getCheckoutSessionUserId({
+              ...ownershipFields, metadata: { sc_click: avouch },
+            }), null)
+          }
+        }
+
+        assert.equal(checkout.getCheckoutSessionUserId({
+          mode: "subscription", metadata: { userId: "legacy" }, client_reference_id: null,
+        }), "legacy")
+        assert.equal(checkout.getCheckoutSessionUserId({
+          mode: "payment", metadata: { userId: "fallback", sc_click: avouch }, client_reference_id: avouch,
+        }), avouch)
+      } finally {
+        checkout.__stripeCheckoutTestHooks.setStripeClientForTest(null)
+      }
+    },
+  },
   {
     name: "active Pro + normal subscription activation → Pro with 500 included credits",
     async run() {
