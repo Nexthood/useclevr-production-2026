@@ -58,8 +58,7 @@ export function CookieBar() {
               <div className="min-w-0">
                 <h2 className="text-sm font-semibold tracking-tight">Cookie preferences</h2>
                 <p className="mt-1 text-sm leading-6 text-slate-200/85">
-                  We use essential cookies to keep UseClevr secure and working. Optional analytics
-                  cookies help us improve the product.
+                  We use essential cookies to keep UseClevr secure and working. Optional analytics cookies help us improve the product and credit affiliate referrals.
                 </p>
               </div>
             </div>
@@ -187,7 +186,7 @@ function CookiePreferencesModal({
           <PreferenceRow
             icon={BarChart3}
             title="Analytics cookies"
-            description="Help UseClevr understand usage patterns and improve reliability."
+            description="Help UseClevr understand usage, improve reliability, and credit affiliate referrals."
             checked={analytics}
             onChange={onAnalyticsChange}
           />

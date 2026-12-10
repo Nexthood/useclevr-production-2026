@@ -1,10 +1,31 @@
 import Stripe from "stripe";
+import { AFFILIATE_CONSENT_COOKIE, AVOUCH_REFERRAL_COOKIE, isAvouchClickId } from "@/lib/referrals/avouch";
 import { getSubscriptionTierForStripePriceId } from "@/lib/billing/launch-pricing";
 
 let _stripe: Stripe | null = null;
 
-export const ENDORSELY_REFERRAL_COOKIE = "endorsely_referral";
+const ENDORSELY_REFERRAL_COOKIE = "endorsely_referral";
 const ENDORSELY_REFERRAL_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function readCheckoutReferrals(cookies: { get(name: string): { value: string } | undefined }) {
+  return {
+    endorselyReferral: cookies.get(ENDORSELY_REFERRAL_COOKIE)?.value,
+    avouchReferral: cookies.get(AFFILIATE_CONSENT_COOKIE)?.value === "1"
+      ? cookies.get(AVOUCH_REFERRAL_COOKIE)?.value
+      : undefined,
+  };
+}
+
+export function usesAvouchClientReference(session: Pick<Stripe.Checkout.Session, "mode" | "metadata" | "client_reference_id">) {
+  const scClick = session.metadata?.sc_click;
+  return session.mode === "subscription" && isAvouchClickId(scClick) && scClick === session.client_reference_id;
+}
+
+export function getCheckoutSessionUserId(session: Pick<Stripe.Checkout.Session, "mode" | "metadata" | "client_reference_id">) {
+  return usesAvouchClientReference(session)
+    ? session.metadata?.userId || null
+    : session.client_reference_id || session.metadata?.userId || null;
+}
 
 function getStripe(): Stripe {
   if (_stripe) return _stripe;
@@ -29,6 +50,7 @@ export interface CreateStripeCheckoutOptions {
   cancelUrl: string;
   metadata?: Record<string, string>;
   endorselyReferral?: string;
+  avouchReferral?: string;
 }
 
 export class StripeCheckoutConfigurationError extends Error {
@@ -54,6 +76,7 @@ export async function createStripeCheckoutSession({
   cancelUrl,
   metadata,
   endorselyReferral,
+  avouchReferral,
 }: CreateStripeCheckoutOptions): Promise<Stripe.Checkout.Session> {
   const stripe = getStripe();
   await validateStripeSubscriptionPrice(stripe, {
@@ -69,24 +92,31 @@ export async function createStripeCheckoutSession({
 
   // Trusted ownership fields win: caller-supplied metadata must never be able
   // to redirect a subscription to a different UseClevr user via metadata override.
-  const mergedMetadata = {
-    ...(metadata ?? {}),
+  const mergedMetadata: Stripe.MetadataParam = {
+    ...metadata,
     userId,
     userEmail,
     subscriptionTier,
+  };
+  // Only a validated cookie can mark a checkout as Avouch-attributed.
+  delete mergedMetadata.sc_click;
+  const checkoutMetadata = { ...mergedMetadata };
+
+  if (endorselyReferral && ENDORSELY_REFERRAL_ID_PATTERN.test(endorselyReferral)) {
+    checkoutMetadata.endorsely_referral = endorselyReferral;
   }
+
+  // Preserve any existing Endorsely attribution supplied by the caller too.
+  const scClick = !checkoutMetadata.endorsely_referral && isAvouchClickId(avouchReferral)
+    ? avouchReferral
+    : undefined;
 
   const sessionCreateParams: Stripe.Checkout.SessionCreateParams = {
     ...(customerId ? { customer: customerId } : { customer_email: userEmail }),
-    client_reference_id: userId,
-    metadata: {
-      ...mergedMetadata,
-      ...(endorselyReferral && ENDORSELY_REFERRAL_ID_PATTERN.test(endorselyReferral)
-        ? { endorsely_referral: endorselyReferral }
-        : {}),
-    },
+    client_reference_id: scClick ?? userId,
+    metadata: scClick ? { ...checkoutMetadata, sc_click: scClick } : checkoutMetadata,
     subscription_data: {
-      metadata: mergedMetadata,
+      metadata: scClick ? { ...mergedMetadata, sc_click: scClick } : mergedMetadata,
     },
     line_items: [{ price: priceId, quantity: 1 }],
     mode: "subscription",

@@ -14,7 +14,7 @@ const privacySections = [
   },
   {
     title: "Cookies",
-    body: "UseClevr uses cookies and similar technologies for authentication, session continuity, preferences, security, analytics, and product reliability. You can control cookies through your browser settings, but some account and security features may not work correctly without required cookies.",
+    body: "UseClevr uses cookies and similar technologies for authentication, session continuity, preferences, security, analytics, and product reliability. With your optional analytics consent, Avouch stores a referral ID for up to 30 days to credit the creator who referred you. You can control cookies through your browser settings, but some account and security features may not work correctly without required cookies.",
   },
   {
     title: "Authentication",

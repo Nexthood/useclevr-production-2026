@@ -5,6 +5,7 @@ import { Inter } from "next/font/google"
 import { NoticeProvider } from "@/components/ui/notice-bar"
 import { ThemeProvider } from "@/components/ui/theme-provider"
 import { LanguageProvider } from "@/lib/i18n/language-context"
+import { AvouchTracking } from "@/components/layout/avouch-tracking"
 import { PublicClientShell } from "@/components/layout/public-client-shell"
 import "./../assets/styles/globals.css"
 
@@ -90,6 +91,7 @@ export default async function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
       <body className="flex flex-col min-h-screen transition-all duration-500 ease-in-out">
+        <AvouchTracking nonce={headerStore.get("x-nonce") ?? undefined} />
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
