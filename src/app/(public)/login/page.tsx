@@ -18,6 +18,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { BUILTIN_BASE_USER, BUILTIN_SUPER_ADMIN_USER, DEMO_PASS } from "@/lib/auth/builtin-users";
 import { getPasswordPolicyChecks, validatePasswordPolicy } from "@/lib/auth/password-policy";
+import { getCookieConsent } from "@/lib/privacy/cookie-consent";
+import { addAvouchReferralFragment, readAvouchClickFromUrl } from "@/lib/referrals/avouch";
 import {
   ArrowRight,
   Eye,
@@ -102,7 +104,15 @@ function LoginForm() {
   const REVEAL_PASSWORD = "edely";
 
   const goToDashboard = () => {
-    router.replace(callbackUrl);
+    const currentUrl = new URL(window.location.href);
+    const destination = new URL(callbackUrl, currentUrl.origin);
+    const pendingClick = !getCookieConsent() && readAvouchClickFromUrl(currentUrl);
+    if (pendingClick && destination.origin === currentUrl.origin) {
+      addAvouchReferralFragment(destination, pendingClick);
+      router.replace(destination.pathname + destination.search + destination.hash);
+    } else {
+      router.replace(callbackUrl);
+    }
     router.refresh();
   };
 
