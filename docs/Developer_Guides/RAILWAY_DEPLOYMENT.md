@@ -2,6 +2,7 @@
 
 ## Table Of Contents
 
+- [App-only Railway release](#app-only-railway-release)
 - [Railway Settings](#railway-settings)
 - [Build Shape](#build-shape)
 - [Runtime Commands](#runtime-commands)
@@ -36,9 +37,47 @@ The beta publisher adds a non-secret contract validation marker with the source 
 | --- | --- |
 | TEST service | `22dcb858-f0c0-426a-bc85-69766813372e` |
 
-The existing GitHub Actions → Railway mapping remains `dist-test` → `useclevr TEST` and `dist` → `useclevr app`. TEST artifacts force contract management, binding sends and the contract worker off, with signing mode `draft`. They skip hosted database migrations unconditionally, before any database client is constructed; disposable CI checks validate migrations instead. Production artifacts contain no test marker and retain their existing behavior.
+The existing GitHub Actions → Railway mapping remains `dist-test` → `useclevr TEST` and `dist` → `useclevr app`. TEST artifacts force contract management, binding sends and the contract worker off, with signing mode `draft`. The ordinary TEST publisher skips hosted migrations before creating a database client, and disposable CI checks validate migrations. An app-only TEST artifact runs the same read-only compatibility gate as the promoted production artifact.
 
 The health response includes `x-useclevr-test-revision` and `x-useclevr-contract-signing: disabled`. Health confirms availability, not database separation. The historical sandbox diagnostic records unavailable identity/configuration evidence for that diagnostic; it is not an active deployment check. Actual provider signing still requires separate approved configuration and recipient authorization. Do not expose secret values or infer configured QA recipients from CI fixtures.
+
+## App-only Railway release
+
+The Railway predeploy prepares the standalone runtime and checks the app-only artifact manifest.
+The app-only gate opens a PostgreSQL `REPEATABLE READ READ ONLY` transaction against the
+application's `DATABASE_URL` (or its `DIRECT_URL` fallback), reads the PostgreSQL catalogs and rolls
+back. The gate checks visible tables, column types, nullability, required defaults, primary keys and
+the application integrity objects declared in the manifest and gate. The contract covers the Drizzle
+schema, the SQL-owned application rate-limit and support issue tables, and required application
+indexes and triggers. The DB role needs catalog read access and visibility of the app schema. An
+unavailable database, mismatched build manifest or incompatible schema fails predeploy before
+Railway starts the candidate. A database owner reviews release prerequisites for features outside
+this structural contract. App-only startup skips Payload initialization seeding. Ordinary releases
+use the migration transaction.
+
+For PR #454, the release owner follows this sequence.
+
+1. Approve the separate app-only implementation PR and merge it into `beta`. Keep #454 in draft.
+   Verify that #454 includes only the approved form fix and its app-only release prerequisite. Wait
+   for required checks and scheduled beta publications to settle.
+2. Run **Publish Dist-Test from Beta** on `beta` with `confirm=yes`, `app_only=true` and
+   `promote_to_production=false`. Record the full `dist-test` commit and source tree. Verify the
+   successful read-only predeploy and the app-only source revision from `/api/health` on Railway
+   TEST. Verify both anonymous forms and their default categories. Submit test applications only
+   after the operator verifies isolated TEST database and mail delivery. Confirm receipt and storage
+   for both test applications before approving production.
+3. Record production authorization for that exact TEST deployment and confirm that the candidate
+   tree is compatible with the intended production schema. Set the GitHub repository Actions
+   variable `RAILWAY_APP_ONLY_DIST_TEST_COMMIT` to the full verified `dist-test` commit. Keep
+   `beta` and `dist-test` fixed during promotion. Mark #454 ready only after the pin is in place.
+   The production workflow checks the pinned artifact and source tree, strips the TEST service
+   policy marker and publishes the same app artifact. The existing Railway predeploy checks the
+   production schema before startup. A failed gate leaves the current production deployment active.
+4. Verify the new Railway deployment commit and the `x-useclevr-app-only-source-revision` response
+   header. From the public landing page, click through both anonymous application routes and
+   verify HTTP 200, editable fields and the expected category. Leave the production forms
+   unsubmitted. Clear the Actions variable after the authorized release completes and all its
+   production publication runs settle.
 
 ## Railway Settings
 
