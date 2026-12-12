@@ -18,6 +18,8 @@ moving work between states.
 
 ## Label: deployment
 
+- T-1123. Verify database compatibility with a read-only Railway predeploy and promote the exact approved TEST app build for the partner form hotfix. (labels: deployment, stability, testing; commit: 8a33ac48)
+
 - T-1106. Require the verified Railway beta environment and TEST service while retaining signing and migration safeguards. (labels: deployment, security, testing; commit: worktree)
 
 - T-1086. Serve the OpenAI domain challenge as exact public plain text without authentication or redirects on the app and MCP hosts. (labels: mcp, deployment, testing; commit: 7eda8504)
