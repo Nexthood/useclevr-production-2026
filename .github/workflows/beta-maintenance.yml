@@ -15,6 +15,10 @@ on:
         description: "Confirm publish to dist-test"
         required: true
         default: "no"
+      app_only:
+        description: "Publish a TEST bundle with the read-only app-only predeploy"
+        type: boolean
+        default: false
       promote_to_production:
         description: "Explicitly authorize beta to main promotion and production deployment"
         type: boolean
@@ -64,6 +68,17 @@ jobs:
             fi
           fi
 
+      - name: Guard app-only TEST publication
+        if: inputs.app_only
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+          PROMOTE: ${{ inputs.promote_to_production }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/beta" ] || [ "$CONFIRM" != "yes" ] || [ "$PROMOTE" = "true" ]; then
+            echo "App-only TEST publication requires beta, confirmation, and production promotion off."
+            exit 1
+          fi
+
       - name: Checkout source
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -91,6 +106,15 @@ jobs:
         run: pnpm prod:build
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+
+      - name: Prepare app-only TEST bundle
+        if: inputs.app_only
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "beta changed after this app-only TEST publication was requested."
+            exit 1
+          fi
+          node --import tsx scripts/package-dist/prepare-railway-app-only.mjs
 
       - name: Smoke test generated server
         working-directory: dist

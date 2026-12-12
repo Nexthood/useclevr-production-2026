@@ -1,3 +1,10 @@
+## 2026-12-12 — Railway app-only release for the partner form hotfix (T-1123)
+
+- The app-only release uses a read-only schema gate and promotes the exact pinned TEST app bundle. The Railway Deployment guide records the production owner approval, TEST verification and release sequence.
+- Local checks cover compatible and incompatible PostgreSQL schemas, unchanged schema and data, and both anonymous form categories. Both synthetic browser submissions return HTTP 201, persist as pending in disposable PostgreSQL and send receipts and administrator notices to a local mail sink.
+
+## Previous Interaction
+
 ## 2026-12-08 — Usy partner program overview (T-1122)
 
 - Usy shows both program descriptions and application buttons for general partner program questions.

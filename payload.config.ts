@@ -322,7 +322,7 @@ export default buildConfig({
       : []),
   ],
   onInit: async (payload) => {
-    if (hasSeeded) return
+    if (hasSeeded || process.env.USECLEVR_APP_ONLY_SOURCE_REVISION) return
     hasSeeded = true
 
     let tablesReady = false

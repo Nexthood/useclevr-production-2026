@@ -8,6 +8,10 @@ export async function GET() {
     response.headers.set("x-useclevr-test-revision", testRevision!);
     response.headers.set("x-useclevr-contract-signing", "disabled");
   }
+  const appOnlyRevision = process.env.USECLEVR_APP_ONLY_SOURCE_REVISION;
+  if (appOnlyRevision && /^[a-f0-9]{40}$/.test(appOnlyRevision)) {
+    response.headers.set("x-useclevr-app-only-source-revision", appOnlyRevision);
+  }
   return response;
 }
 
