@@ -1,7 +1,10 @@
 const path = require("node:path");
 const fs = require("node:fs");
 const { Client } = require("pg");
-if (require("./partner-contract-test-policy.cjs").applyTestDeploymentPolicy()) {
+const { readAppOnlyManifest, verifyAppOnly } = require("./railway-app-only.cjs");
+const isTestBundle = require("./partner-contract-test-policy.cjs").applyTestDeploymentPolicy();
+const appOnly = readAppOnlyManifest();
+if (isTestBundle && !appOnly) {
   console.info(
     "[partner-contract-test] Hosted migrations skipped by TEST artifact policy. Use disposable CI migration evidence.",
   );
@@ -338,7 +341,7 @@ function readMigrationStatement(relativePath) {
   return fs.readFileSync(migrationPath, "utf8");
 }
 
-const migrationStatements = [
+const migrationStatements = () => [
   readMigrationStatement("src/lib/db/migrations/0004_byoai_provider_config.sql"),
   readMigrationStatement("src/lib/db/migrations/0005_ai_provider_manager.sql"),
   readMigrationStatement("src/lib/db/migrations/0006_ai_provider_priority.sql"),
@@ -510,13 +513,8 @@ function restoreNextBuildDir() {
   }
 }
 
-async function main() {
-  console.log("Railway predeploy starting...");
-
-  // Restore next/dist/build/ before any database work — this ensures the Next.js
-  // runtime files are present in the pnpm store even if CI publishing dropped them.
-  restoreNextBuildDir();
-
+async function migrateDatabase() {
+  const migrations = migrationStatements();
   console.log("DATABASE_URL present:", Boolean(process.env.DATABASE_URL));
   console.log("DIRECT_URL present:", Boolean(process.env.DIRECT_URL));
 
@@ -539,7 +537,7 @@ async function main() {
       await client.query(statement);
     }
 
-    for (const statement of migrationStatements) {
+    for (const statement of migrations) {
       await client.query(statement);
     }
 
@@ -588,6 +586,21 @@ async function main() {
   } finally {
     await client.end();
   }
+}
+
+async function main() {
+  console.log("Railway predeploy starting...");
+  restoreNextBuildDir();
+  if (appOnly) {
+    try {
+      await verifyAppOnly(appOnly);
+    } catch (error) {
+      console.error(error.message);
+      process.exitCode = 1;
+    }
+    return;
+  }
+  await migrateDatabase();
 }
 
 main();

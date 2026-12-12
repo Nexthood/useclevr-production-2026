@@ -1,3 +1,11 @@
+## 2026-12-12 — Railway app-only release for the partner form hotfix (T-1123)
+
+- Package the partner form build with a source-tree-bound app-only schema contract. Promote the pinned TEST artifact through the production publisher and require its staged application files to match.
+- Run Railway predeploy against the application database with a PostgreSQL read-only transaction. Compare the schema and data dumps before and after the check and fail before startup when a required form column is missing. Validate the normal migration path on disposable PostgreSQL.
+- Check the independent sales and authorized reseller forms without an account on the local packaged production app. The release owner uses the deployment runbook to approve the exact TEST artifact before opening #454 for review.
+- Chromium submits both synthetic applications to the isolated package. PostgreSQL stores both categories as pending and the local mail sink captures the two receipts and two administrator notices.
+- Apply AGENTS.md, .kilo/agent/changelog.md, ai-chat-behavior.config.ts, gemini-behavior.config.ts and the post-interaction memory prompt.
+
 ## 2026-12-08 — Usy partner program overview (T-1122)
 
 - Route general partner program questions to a localized overview of both programs with one application button per program.

@@ -110,6 +110,8 @@
 
 ### Dev
 
+- Promote an approved Railway test build through read-only database schema validation for app-only releases.
+
 - Remove temporary partner validation snapshots and browser profiles after passing and failing runs so local build artifacts stay intact.
 
 - Control the single-branch repeated extglob matcher flaw behind the withdrawn high advisory with reproducible package patches and regression tests, because the registry lists no fixed release yet; the audit gate passes on registry feed sync with no allowlist change.

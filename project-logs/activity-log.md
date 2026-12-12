@@ -1,3 +1,7 @@
+## 2026-12-12 — Railway app-only release for the partner form hotfix (T-1123)
+
+- Validate an app-only Railway predeploy against disposable PostgreSQL and pin the approved TEST app artifact for production promotion. Publish the release tooling separately from the form fix for draft review.
+
 ## 2026-12-08 — Usy partner program overview (T-1122)
 
 - Recognize general partner program questions in Usy.

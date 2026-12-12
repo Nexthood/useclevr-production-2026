@@ -76,11 +76,31 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build production artifacts
+        if: vars.RAILWAY_APP_ONLY_DIST_TEST_COMMIT == ''
         run: pnpm prod:build
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
 
+      - name: Reuse the approved app-only TEST artifact
+        if: vars.RAILWAY_APP_ONLY_DIST_TEST_COMMIT != ''
+        env:
+          APPROVED_TEST_COMMIT: ${{ vars.RAILWAY_APP_ONLY_DIST_TEST_COMMIT }}
+        run: |
+          if [[ ! "$APPROVED_TEST_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "The approved dist-test commit must be a full Git SHA."
+            exit 1
+          fi
+          git fetch --depth=1 origin refs/heads/dist-test
+          if [ "$(git rev-parse FETCH_HEAD)" != "$APPROVED_TEST_COMMIT" ]; then
+            echo "dist-test does not point to the approved app-only artifact."
+            exit 1
+          fi
+          git archive "$APPROVED_TEST_COMMIT" dist | tar -xf -
+          node --import tsx scripts/package-dist/prepare-railway-app-only.mjs --verify-promotion
+          rm dist/data-config/partner-contract-test-deploy.json
+
       - name: Smoke test generated server
+        if: vars.RAILWAY_APP_ONLY_DIST_TEST_COMMIT == ''
         working-directory: dist
         run: |
           PORT=8090 node -r ./scripts/runtime/load-env.cjs ./scripts/runtime/start-dist.cjs > /tmp/useclevr-dist-smoke.log 2>&1 &
@@ -149,6 +169,8 @@ jobs:
           fi
 
       - name: Publish to dist branch from staging
+        env:
+          APPROVED_TEST_COMMIT: ${{ vars.RAILWAY_APP_ONLY_DIST_TEST_COMMIT }}
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
@@ -177,6 +199,13 @@ jobs:
           rm -rf .next
 
           git add -A
+          if [ -n "$APPROVED_TEST_COMMIT" ]; then
+            git ls-files --error-unmatch dist/data-config/railway-app-only.json >/dev/null
+            git diff --cached --quiet "$APPROVED_TEST_COMMIT" -- dist ':!dist/data-config/partner-contract-test-deploy.json' || {
+              echo "The staged app-only artifact differs from the approved TEST artifact."
+              exit 1
+            }
+          fi
           git commit -m "${{ steps.dist-title.outputs.title }}"
           git push origin new-dist:dist --force
 
