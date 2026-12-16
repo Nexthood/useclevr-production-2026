@@ -1,0 +1,9 @@
+{
+  "sourceCommit": "3734b7df75f5a2fdf948592d15274c071d152c7e",
+  "sourceBranch": "beta",
+  "buildTimestamp": "2026-12-16T19:27:35.132Z",
+  "nodeVersion": "v26.15.0",
+  "healthcheckPath": "/api/health",
+  "railwayRoot": "/dist",
+  "vercelSourceBranch": "main"
+}
