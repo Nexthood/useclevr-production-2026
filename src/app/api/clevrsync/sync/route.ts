@@ -4,21 +4,17 @@ import { uploadCSV } from "@/app/actions/upload";
 import { auth } from "@/lib/auth/auth";
 import { requireBuiltinUserRecord } from "@/lib/auth/builtin-user-store";
 import { MAX_UPLOAD_ROWS } from "@/lib/upload/upload-security";
-import { debugError } from "@/lib/utils/debug";
-import {
-  clevrSyncAccessErrorPayload,
-  requireClevrSyncAccess,
-} from "@/services/clevrsync/access";
+import { requireClevrSyncAccess } from "@/services/clevrsync/access";
 import {
   createClevrSyncRun,
-  GoogleSheetsProviderError,
-  getOwnedClevrSyncConnector,
   googleSheetPreviewToCsvFile,
   parseGoogleSpreadsheetId,
   previewGoogleSheet,
   updateClevrSyncConnector,
 } from "@/services/clevrsync";
-import { getGoogleSheetsAccessToken } from "@/services/clevrsync/google-auth-store";
+import { requireGoogleSheetsConnector, withGoogleSheetsAccess } from "@/services/clevrsync/google-auth-store";
+import { clevrSyncGoogleError, clevrSyncSessionExpired } from "@/services/clevrsync/google-errors";
+import { claimGoogleConnectorLease, getClevrSyncDatasetLink, releaseGoogleConnectorLease } from "@/services/clevrsync/sync-engine";
 
 export const dynamic = "force-dynamic";
 
@@ -52,80 +48,54 @@ function buildClevrSyncSyncResponse({
 export async function POST(request: Request) {
   try {
     const session = await auth();
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    if (!session?.user?.id) return clevrSyncSessionExpired();
 
     await requireBuiltinUserRecord(session.user.id);
     await requireClevrSyncAccess(session.user);
-    return syncClevrSync(request, session.user);
-  } catch (error) {
-    const accessError = clevrSyncAccessErrorPayload(error);
-    if (accessError) {
-      return NextResponse.json(accessError, { status: accessError.status });
+
+    const body = await request.json().catch(() => null);
+    const connectorId = typeof body?.connectorId === "string" ? body.connectorId.trim() : "";
+    if (!connectorId) {
+      return NextResponse.json({ code: "connector_required", error: "Connector is required." }, { status: 400 });
     }
-    debugError("[ClevrSync] Sync failed:", error);
-    return NextResponse.json({ error: "Unable to sync source" }, { status: 500 });
+
+    return await syncGoogleSheets(body, session.user.id, connectorId);
+  } catch (error) {
+    return clevrSyncGoogleError(error);
   }
 }
 
-async function syncClevrSync(
-  request: Request,
-  user: { id: string; email?: string | null; role?: string | null },
-) {
-  const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-  const connectorId = String(body?.connectorId || "").trim();
-  if (!connectorId) {
-    return NextResponse.json({ error: "Connector is required" }, { status: 400 });
-  }
-
-  const connector = await getOwnedClevrSyncConnector(user.id, connectorId);
-  if (!connector) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  if (connector.type !== "google_sheets") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  return syncGoogleSheets(body, user, connectorId);
-}
-
-async function syncGoogleSheets(
-  body: Record<string, unknown> | null,
-  user: { id: string; email?: string | null; role?: string | null },
-  connectorId: string,
-) {
-  const connector = await getOwnedClevrSyncConnector(user.id, connectorId);
-  if (!connector || connector.type !== "google_sheets") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  const sourceMeta = connector.sourceMeta as Record<string, unknown>;
-  const spreadsheetId = parseGoogleSpreadsheetId(
-    String(body?.spreadsheetId || sourceMeta.spreadsheetId || ""),
-  );
-  const worksheetName =
-    typeof body?.worksheetName === "string"
-      ? body.worksheetName
-      : typeof sourceMeta.worksheetName === "string"
-        ? sourceMeta.worksheetName
-        : null;
-  const token = await getGoogleSheetsAccessToken({ userId: user.id, connectorId });
-  if (!token) {
-    return NextResponse.json({ error: "Reconnect Google Sheets" }, { status: 401 });
+async function syncGoogleSheets(body: Record<string, unknown>, userId: string, connectorId: string) {
+  await requireGoogleSheetsConnector(userId, connectorId);
+  const lease = await claimGoogleConnectorLease(userId, connectorId, "googleSyncLease", 300_000);
+  if (!lease) {
+    return NextResponse.json({ code: "sync_in_progress", error: "A sync is already running." }, { status: 409 });
   }
 
   try {
-    await updateClevrSyncConnector({ userId: user.id, connectorId, status: "syncing" });
-    const preview = await previewGoogleSheet({
-      accessToken: token.accessToken,
-      spreadsheetId,
-      worksheetName,
-      previewRowLimit: MAX_UPLOAD_ROWS,
-    });
-    const existingDatasetId =
-      typeof sourceMeta.datasetId === "string" ? sourceMeta.datasetId : null;
+    const { connector } = lease;
+    const sourceMeta = connector.sourceMeta;
+    const spreadsheetId = parseGoogleSpreadsheetId(String(body.spreadsheetId || sourceMeta.spreadsheetId || ""));
+    const worksheetName =
+      typeof body.worksheetName === "string"
+        ? body.worksheetName
+        : typeof sourceMeta.worksheetName === "string"
+          ? sourceMeta.worksheetName
+          : null;
+    const preview = await withGoogleSheetsAccess(connector, (accessToken) =>
+      previewGoogleSheet({ accessToken, spreadsheetId, worksheetName, previewRowLimit: MAX_UPLOAD_ROWS }),
+    );
+    if (preview.rowCount > MAX_UPLOAD_ROWS) {
+      return NextResponse.json(
+        { code: "sync_row_limit", error: `The worksheet exceeds the ${MAX_UPLOAD_ROWS} row limit.` },
+        { status: 422 },
+      );
+    }
+    // The existing run can recover links from connectors whose metadata was replaced by Preview.
+    // The reserved ID keeps a first sync retry on the same dataset after a process restart.
+    const existingDatasetId = typeof sourceMeta.datasetId === "string"
+      ? sourceMeta.datasetId
+      : (await getClevrSyncDatasetLink(userId, connectorId))?.datasetId;
     const uploadFormData = new FormData();
     uploadFormData.set("file", googleSheetPreviewToCsvFile(preview));
     uploadFormData.set("uploadMode", "standard");
@@ -133,62 +103,43 @@ async function syncGoogleSheets(
     uploadFormData.set("uploadSource", "clevrsync");
     uploadFormData.set("clevrsync_connector_type", connector.type);
     uploadFormData.set("business_model", "generic");
-    if (existingDatasetId) {
-      uploadFormData.set("clevrsync_dataset_id", existingDatasetId);
-    }
+    uploadFormData.set("clevrsync_dataset_id", existingDatasetId || `ds_${connectorId}`);
 
-    const uploadResult = await uploadCSV(uploadFormData, {
-      user: {
-        id: user.id,
-        email: user.email,
-        role: user.role,
-      },
-    });
+    const uploadResult = await uploadCSV(uploadFormData);
     const datasetId = uploadResult.datasetId ?? existingDatasetId;
-    const nextSourceMeta = {
-      ...sourceMeta,
-      spreadsheetId,
-      spreadsheetName: preview.googleSheets?.spreadsheetName,
-      worksheetName: preview.googleSheets?.worksheetName,
-      datasetId,
-      lastSuccessfulSync: uploadResult.success
-        ? new Date().toISOString()
-        : sourceMeta.lastSuccessfulSync,
-      lastError: uploadResult.success ? null : uploadResult.error,
-    };
-    await updateClevrSyncConnector({
-      userId: user.id,
-      connectorId,
-      status: uploadResult.success ? "connected" : "error",
-      displayName: `Google Sheets: ${preview.googleSheets?.spreadsheetName || "Spreadsheet"}`,
-      sourceMeta: nextSourceMeta,
-    });
     const run = await createClevrSyncRun({
-      userId: user.id,
+      userId,
       connectorId,
       preview,
       status: uploadResult.success ? "completed" : "failed",
       datasetId,
       error: uploadResult.error ?? null,
     });
+    if (uploadResult.success) {
+      await updateClevrSyncConnector({
+        userId,
+        connectorId,
+        syncLeaseId: lease.id,
+        displayName: `Google Sheets: ${preview.googleSheets?.spreadsheetName || "Spreadsheet"}`,
+        sourceMeta: {
+          spreadsheetId,
+          spreadsheetName: preview.googleSheets?.spreadsheetName,
+          worksheetName: preview.googleSheets?.worksheetName,
+          datasetId,
+          lastSuccessfulSync: run.lastSync.toISOString(),
+          lastError: null,
+        },
+      });
+    }
 
     return NextResponse.json(
-      buildClevrSyncSyncResponse({ run, uploadResult, datasetId }),
+      {
+        ...buildClevrSyncSyncResponse({ run, uploadResult, datasetId }),
+        ...(uploadResult.success ? {} : { code: "sync_failed" }),
+      },
       { status: uploadResult.success ? 200 : 422 },
     );
-  } catch (error) {
-    if (error instanceof GoogleSheetsProviderError) {
-      await updateClevrSyncConnector({
-        userId: user.id,
-        connectorId,
-        status: error.connectorStatus,
-        sourceMeta: { ...sourceMeta, lastError: error.message },
-      });
-      return NextResponse.json(
-        { error: error.message },
-        { status: error.connectorStatus === "reconnect_required" ? 401 : 422 },
-      );
-    }
-    throw error;
+  } finally {
+    await releaseGoogleConnectorLease(userId, connectorId, "googleSyncLease", lease.id);
   }
 }

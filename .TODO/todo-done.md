@@ -215,6 +215,8 @@ moving work between states.
 
 ## Label: auth
 
+- T-1124. Restore Google Sheets authorization, reconnect, and dataset synchronization in ClevrSync. (labels: auth, api, data, testing; commit: worktree)
+
 - T-1092. Accept authenticated Passport writes from the configured public app origin through the proxy, enforce browser same-origin metadata and owner-only writes, and provide a read-only migration schema checker. (labels: auth, ai, security, testing; commit: worktree)
 
 - T-1027. Authentication uses the patched Auth.js beta dependency pair so email-password credentials, JWT sessions, protected-route checks, email verification, logout, and Superadmin role handling stay on the existing architecture without critical Auth.js advisories. (labels: auth, security, testing; commit: 23650724)

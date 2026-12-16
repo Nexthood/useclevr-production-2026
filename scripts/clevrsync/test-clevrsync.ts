@@ -70,13 +70,14 @@ function testPermissionChecks() {
   const oauthStartRoute = readFileSync("src/app/api/clevrsync/google/oauth/start/route.ts", "utf8");
   const syncEngine = readFileSync("src/services/clevrsync/sync-engine.ts", "utf8");
 
-  assert.match(previewRoute, /getGoogleSheetsAccessToken\(\{ userId, connectorId \}\)/);
-  assert.match(syncRoute, /getOwnedClevrSyncConnector\(user\.id, connectorId\)/);
+  assert.match(previewRoute, /requireGoogleSheetsConnector\(session\.user\.id, connectorId\)/);
+  assert.match(syncRoute, /requireGoogleSheetsConnector\(userId, connectorId\)/);
   assert.match(connectorRoute, /requireClevrSyncAccess\(session\.user\)/);
   assert.match(previewRoute, /requireClevrSyncAccess\(session\.user\)/);
   assert.match(syncRoute, /requireClevrSyncAccess\(session\.user\)/);
   assert.match(oauthStartRoute, /requireClevrSyncAccess\(session\.user\)/);
-  assert.match(syncRoute, /status: 403/);
+  const authorizationStore = readFileSync("src/services/clevrsync/google-auth-store.ts", "utf8");
+  assert.match(authorizationStore, /"connector_forbidden"/);
   assert.match(syncEngine, /eq\(clevrSyncConnectors\.userId, userId\)/);
 }
 
@@ -213,20 +214,20 @@ function testOAuthState() {
 function testGoogleSheetsProviderError() {
   const source = readFileSync("src/services/clevrsync/connectors/google-sheets.ts", "utf8");
   assert.match(source, /class GoogleSheetsProviderError/);
-  assert.match(source, /connectorStatus/);
+  assert.match(source, /readonly code/);
 }
 
 function testGoogleSheetsOwnershipProtection() {
   const source = readFileSync("src/services/clevrsync/google-auth-store.ts", "utf8");
   assert.match(source, /getOwnedClevrSyncConnector/);
-  assert.match(source, /connector\.type !== "google_sheets"/);
+  assert.match(source, /connector\?\.type === "google_sheets"/);
 }
 
 function testGoogleSheetsSyncTokenUsage() {
   const syncRoute = readFileSync("src/app/api/clevrsync/sync/route.ts", "utf8");
   const previewRoute = readFileSync("src/app/api/clevrsync/preview/route.ts", "utf8");
-  assert.match(syncRoute, /getGoogleSheetsAccessToken/);
-  assert.match(previewRoute, /getGoogleSheetsAccessToken/);
+  assert.match(syncRoute, /withGoogleSheetsAccess/);
+  assert.match(previewRoute, /withGoogleSheetsAccess/);
   assert.match(syncRoute, /googleSheetPreviewToCsvFile/);
 }
 
@@ -234,7 +235,7 @@ function testClevrSyncDatasetRefreshInUpload() {
   const uploadAction = readFileSync("src/app/actions/upload.ts", "utf8");
   assert.match(uploadAction, /isClevrSyncDatasetRefresh/);
   assert.match(uploadAction, /clevrsync_dataset_id/);
-  assert.match(uploadAction, /Clear existing ClevrSync dataset rows/);
+  assert.match(uploadAction, /await tx\.delete\(datasetRows\)/);
   assert.match(uploadAction, /shouldBypassClevrSyncRefreshCredits/);
   assert.match(uploadAction, /Credit reservation bypassed for ClevrSync dataset refresh/);
   assert.match(uploadAction, /feature: "standard_upload_analysis"/);
@@ -258,8 +259,8 @@ function testClevrSyncConnectAnalyzeNavigatesToDatasetDashboard() {
   assert.match(page, /getClevrSyncDatasetHref/);
   assert.match(page, /\/app\/dashboard\?datasetId=/);
   assert.match(page, /encodeURIComponent\(datasetId\)/);
-  assert.match(page, /Google Sheet synced, but UseClevr did not return an analysis destination/);
-  assert.match(page, /selectedGoogleConnector\.sourceMeta\?\.datasetId \? "Sync now" : "Connect & Analyze"/);
+  assert.match(page, /if \(!nextHref\)/);
+  assert.match(page, /selectedGoogleConnector\.sourceMeta\?\.datasetId \? copy\.syncNow : copy\.connectAndAnalyze/);
 }
 
 function testClevrSyncGoogleSourcePersistsCanonicalDatasetSource() {

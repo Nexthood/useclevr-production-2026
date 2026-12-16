@@ -1,3 +1,12 @@
+## 2026-12-16 — ClevrSync Google Sheets authorization and sync (T-1124)
+
+- UseClevr session validation and Google authorization return distinct error codes. Preview and worksheet discovery read connector metadata without replacing the existing link.
+- Store refreshed Google credentials with the connector's encrypted PostgreSQL grant. Renew once across concurrent requests, preserve refresh tokens when Google omits them, and retry one rejected Google request.
+- Reauthorize the existing connector and keep its worksheet and dataset. Serialize syncs per connector and replace dataset rows atomically. Recover legacy dataset links from completed runs.
+- The disposable PostgreSQL integration test uses synthetic Google responses to cover selection, manual URLs, reconnect, session expiry, role and owner isolation, token reuse in a fresh process, parallel requests and dataset rollback.
+- T-1125 tracks authenticated TEST synchronization, Google OAuth console and Railway configuration verification, and the production promotion gate.
+- Apply AGENTS.md, .kilo/agent/changelog.md, ai-chat-behavior.config.ts, gemini-behavior.config.ts and the post-interaction memory prompt.
+
 ## 2026-12-12 — Railway app-only release for the partner form hotfix (T-1123)
 
 - Package the partner form build with a source-tree-bound app-only schema contract. Promote the pinned TEST artifact through the production publisher and require its staged application files to match.

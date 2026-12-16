@@ -141,6 +141,14 @@ withEnv(
   },
 );
 
+withEnv({
+  NODE_ENV: "production",
+  NEXT_PUBLIC_APP_URL: "https://test.useclevr.com",
+  GOOGLE_CLEVRSYNC_REDIRECT_URI: "https://app.useclevr.com/api/clevrsync/google/oauth/callback",
+}, () => {
+  assert.equal(resolveClevrSyncGoogleRedirectUri(), "https://test.useclevr.com/api/clevrsync/google/oauth/callback");
+});
+
 // Production with an unsafe configured redirect_uri: the internal value is ignored
 // and the safe public-origin fallback is used instead.
 withEnv(
@@ -241,8 +249,8 @@ assert.match(
 );
 assert.match(
   callbackSource,
-  /encryptClevrSyncToken/,
-  "callback route must keep token encryption",
+  /saveGoogleSheetsAuthorization/,
+  "callback route must use the encrypted authorization store",
 );
 const startSource = readFileSync("src/app/api/clevrsync/google/oauth/start/route.ts", "utf8");
 assert.match(

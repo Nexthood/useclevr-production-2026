@@ -1,3 +1,11 @@
+## 2026-12-16 — ClevrSync Google Sheets authorization and sync (T-1124)
+
+- ClevrSync refreshes encrypted Google credentials across app processes and uses separate API responses for UseClevr session expiry, Google reconnect and temporary provider errors.
+- The UI displays one localized Google Sheets connection state. Reconnect keeps the worksheet and dataset linked.
+- The PostgreSQL integration suite uses synthetic Google responses. T-1125 tracks live TEST synchronization and Google OAuth configuration verification before production promotion.
+
+## Previous Interaction
+
 ## 2026-12-12 — Railway app-only release for the partner form hotfix (T-1123)
 
 - The app-only release uses a read-only schema gate and promotes the exact pinned TEST app bundle. The Railway Deployment guide records the production owner approval, TEST verification and release sequence.

@@ -626,6 +626,9 @@ Text rules for this file:
 - Keep generated app links on a safe public app origin, never on the internal server bind host.
 - Convert local development redirects from `0.0.0.0` to `localhost` before sending them to the browser.
 - Keep ClevrSync Google Sheets OAuth authorization, token-exchange, success, and error redirects on the canonical public app origin in deployed environments.
+- Renew Google Sheets access automatically using encrypted credentials stored for the connector owner. Ask the user to reconnect Google Sheets when Google requires consent and ask the user to sign in again when their UseClevr session expires.
+- Display one Google Sheets connection state in every supported language. Disable Preview and Sync when Google authorization is unavailable and support manual spreadsheet URLs when Drive discovery permission is missing.
+- Reconnect Google Sheets on the existing connector. Refresh the linked dataset in place and advance its last-synced timestamp after a successful sync.
 - Accept authentication redirects only for the current origin, local development origins, or HTTPS UseClevr origins.
 - Redirect signed-out dashboard requests before nested layouts or pages access session-owned data.
 - Use a compact default text scale across public and dashboard pages.
