@@ -840,6 +840,19 @@ export async function uploadCSV(
       debugLog("[UPLOAD] Will insert into Dataset with userId:", effectiveUserId);
       debugLog("[UPLOAD] ============================");
 
+      const rowBatches: Array<Array<typeof datasetRows.$inferInsert>> = [];
+      if (isClevrSyncDatasetRefresh && !useStreamingStorage) {
+        const batchSize = 100;
+        for (let start = 0; start < allRows.length; start += batchSize) {
+          rowBatches.push(allRows.slice(start, start + batchSize).map((data, offset) => ({
+            id: `${datasetId}-row-${start + offset}`,
+            datasetId,
+            rowIndex: start + offset,
+            data,
+          })));
+        }
+      }
+
       try {
         const existingProfitabilityParent = isProfitabilityAnalysis
           ? await db.query.datasets.findFirst({
@@ -847,30 +860,38 @@ export async function uploadCSV(
               columns: { id: true },
             })
           : null;
-        const existingClevrSyncDataset = isClevrSyncDatasetRefresh
-          ? existingClevrSyncDatasetBeforeCredit
-          : null;
-        const shouldUpdateExistingDataset = Boolean(existingProfitabilityParent || existingClevrSyncDataset);
+        const { id: _id, userId: _userId, createdAt: _createdAt, ...updateData } = insertData;
+        const datasetOwner = and(eq(datasets.id, datasetId), eq(datasets.userId, effectiveUserId));
+        if (isClevrSyncDatasetRefresh) {
+          // Replace the dataset and its rows atomically so a failed refresh leaves the prior dataset readable.
+          const saveDataset = existingClevrSyncDatasetBeforeCredit
+            ? db.update(datasets).set({ ...updateData, updatedAt: now }).where(datasetOwner)
+            : db.insert(datasets).values(insertData);
+          const clearRows = db.delete(datasetRows).where(eq(datasetRows.datasetId, datasetId));
+          const saveRows = rowBatches.map((batch) => db.insert(datasetRows).values(batch));
 
-        if (shouldUpdateExistingDataset) {
-          const { id: _id, userId: _userId, createdAt: _createdAt, ...updateData } = insertData as any;
+          if ("batch" in db) {
+            await db.batch([saveDataset, clearRows, ...saveRows]);
+          } else {
+            await db.transaction(async (tx) => {
+              if (existingClevrSyncDatasetBeforeCredit) {
+                const [updated] = await tx.update(datasets).set({ ...updateData, updatedAt: now })
+                  .where(datasetOwner).returning({ id: datasets.id });
+                if (!updated) throw new Error("Linked dataset is unavailable.");
+                await tx.delete(datasetRows).where(eq(datasetRows.datasetId, datasetId));
+              } else {
+                await tx.insert(datasets).values(insertData);
+              }
+              for (const batch of rowBatches) await tx.insert(datasetRows).values(batch);
+            });
+          }
+        } else if (existingProfitabilityParent) {
           await executeWithRetry(
             () =>
-              (db as any)
-                .update(datasets)
-                .set({ ...updateData, updatedAt: now })
-                .where(and(eq(datasets.id, datasetId), eq(datasets.userId, effectiveUserId))),
-            existingClevrSyncDataset ? "Update ClevrSync dataset" : "Update profitability parent analysis",
+              (db as any).update(datasets).set({ ...updateData, updatedAt: now }).where(datasetOwner),
+            "Update profitability parent analysis",
           );
-          if (existingClevrSyncDataset) {
-            await executeWithRetry(
-              () => (db as any).delete(datasetRows).where(eq(datasetRows.datasetId, datasetId)),
-              "Clear existing ClevrSync dataset rows",
-            );
-            debugLog("[UPLOAD] ClevrSync dataset refreshed with", totalRowCount, "source rows");
-          } else {
-            debugLog("[UPLOAD] Profitability parent analysis updated with", combinedProfitabilityRowCount, "source rows");
-          }
+          debugLog("[UPLOAD] Profitability parent analysis updated with", combinedProfitabilityRowCount, "source rows");
         } else {
           await executeWithRetry(
             () => (db as any).insert(datasets).values(insertData),
@@ -904,7 +925,7 @@ export async function uploadCSV(
       // Also write rows to datasetRows so the detail page can paginate them
       // Skip this for streaming mode (preview rows stored in dataset.data) and profitability
       try {
-        if (!isProfitabilityAnalysis && !useStreamingStorage && allRows.length > 0) {
+        if (!isClevrSyncDatasetRefresh && !isProfitabilityAnalysis && !useStreamingStorage && allRows.length > 0) {
           const BATCH_SIZE = 100;
           for (let i = 0; i < allRows.length; i += BATCH_SIZE) {
             const batch = allRows.slice(i, i + BATCH_SIZE);
@@ -1097,7 +1118,7 @@ export async function uploadCSV(
         metadata: { datasetId, rowCount: totalRowCount, datasetType: datasetCategory, businessModel },
       });
       if (!finalized.success) {
-        if (!isClevrSyncDatasetRefresh) {
+        if (!existingClevrSyncDatasetBeforeCredit) {
           await cleanupCreatedUploadDataset(db, datasetId).catch((cleanupError) => {
             debugError("[UPLOAD] DATASET CLEANUP AFTER CREDIT FINALIZATION FAILED:", cleanupError);
           });

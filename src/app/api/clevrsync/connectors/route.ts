@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 
 import { auth } from "@/lib/auth/auth";
 import { requireBuiltinUserRecord } from "@/lib/auth/builtin-user-store";
-import { debugError } from "@/lib/utils/debug";
+import { clevrSyncSessionExpired } from "@/services/clevrsync/google-errors";
+import { getGoogleSheetsConnectionState, resolveOwnedGoogleSheetsConnector } from "@/services/clevrsync/google-auth-store";
+import { getClevrSyncDatasetLink } from "@/services/clevrsync/sync-engine";
 import {
   clevrSyncAccessErrorPayload,
   requireClevrSyncAccess,
@@ -16,23 +18,39 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return clevrSyncSessionExpired();
     }
 
     await requireBuiltinUserRecord(session.user.id);
     await requireClevrSyncAccess(session.user);
-    const connectors = await listClevrSyncConnectors(session.user.id);
-    return NextResponse.json({ connectors });
+    const userId = session.user.id;
+    const requestedId = new URL(request.url).searchParams.get("connectorId");
+    const connector = await resolveOwnedGoogleSheetsConnector(userId, requestedId)
+      ?? await resolveOwnedGoogleSheetsConnector(userId);
+    const [connectors, connectionState, legacyLink] = await Promise.all([
+      listClevrSyncConnectors(userId),
+      connector ? getGoogleSheetsConnectionState(connector) : "disconnected",
+      connector && !connector.sourceMeta.datasetId
+        ? getClevrSyncDatasetLink(userId, connector.id)
+        : null,
+    ]);
+    const results = legacyLink && connector
+      ? connectors.map((item) => item.id === connector.id ? {
+          ...item,
+          sourceMeta: { ...item.sourceMeta, ...legacyLink },
+        } : item)
+      : connectors;
+    return NextResponse.json({ connectors: results, connectionState, googleConnectorId: connector?.id });
   } catch (error) {
     const accessError = clevrSyncAccessErrorPayload(error);
     if (accessError) {
       return NextResponse.json(accessError, { status: accessError.status });
     }
-    debugError("[ClevrSync] Connector list failed:", error);
+    console.error("[ClevrSync] Connector list failed");
     return NextResponse.json({ error: "Unable to load data connections" }, { status: 500 });
   }
 }
@@ -41,7 +59,7 @@ export async function POST(request: Request) {
   try {
     const session = await auth();
     if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return clevrSyncSessionExpired();
     }
 
     await requireBuiltinUserRecord(session.user.id);
@@ -85,7 +103,7 @@ export async function POST(request: Request) {
     if (accessError) {
       return NextResponse.json(accessError, { status: accessError.status });
     }
-    debugError("[ClevrSync] Connector create failed:", error);
+    console.error("[ClevrSync] Connector create failed");
     const message =
       error instanceof Error && error.message === "Database is not configured"
         ? error.message

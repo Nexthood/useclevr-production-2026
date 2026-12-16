@@ -7,14 +7,16 @@ const STATE_TTL_MS = 10 * 60 * 1000;
 type GoogleOAuthState = {
   userId: string;
   returnTo: string;
+  connectorId?: string | null;
   nonce: string;
   expiresAt: number;
 };
 
-export function createGoogleOAuthState(input: { userId: string; returnTo?: string | null }) {
+export function createGoogleOAuthState(input: { userId: string; returnTo?: string | null; connectorId?: string | null }) {
   const state: GoogleOAuthState = {
     userId: input.userId,
     returnTo: safeReturnTo(input.returnTo),
+    connectorId: input.connectorId,
     nonce: randomBytes(16).toString("base64url"),
     expiresAt: Date.now() + STATE_TTL_MS,
   };

@@ -44,6 +44,8 @@ moving work between states.
 
 ## Label: auth
 
+- T-1125. Verify the TEST and production Google OAuth client settings, synchronize the linked worksheet with a Google account on TEST, and promote the verified beta commit through the release workflow. (labels: auth, deployment, testing)
+
 - T-1093. The operator restores private Railway access for production service useclevr app at https://app.useclevr.com, verifies runtime and predeploy database authentication, and runs the read-only Passport schema checker to record migration 0037 status; local configured credentials return PostgreSQL 28P01. (labels: auth, ai, deployment, testing)
 
 

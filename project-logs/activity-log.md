@@ -1,3 +1,7 @@
+## 2026-12-16 — ClevrSync Google Sheets authorization and sync (T-1124)
+
+- Restore ClevrSync Google Sheets authorization and dataset sync. Validate refresh, reconnect, user isolation, and failed-sync rollback against disposable PostgreSQL. Pass the full repository regression suite and cover chunked Auth.js sessions at the ClevrSync proxy gate.
+
 ## 2026-12-12 — Railway app-only release for the partner form hotfix (T-1123)
 
 - Validate an app-only Railway predeploy against disposable PostgreSQL and pin the approved TEST app artifact for production promotion. Publish the release tooling separately from the form fix for draft review.

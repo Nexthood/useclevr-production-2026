@@ -21,12 +21,15 @@ export function encryptClevrSyncToken(token: string) {
   });
 }
 
+export class StoredClevrSyncTokenError extends Error {}
+
 export function decryptClevrSyncToken(payload: string) {
+  const key = getTokenEncryptionKey();
   try {
     const parsed = JSON.parse(payload) as { iv: string; tag: string; data: string };
     const decipher = createDecipheriv(
       "aes-256-gcm",
-      getTokenEncryptionKey(),
+      key,
       Buffer.from(parsed.iv, "base64"),
     );
     decipher.setAuthTag(Buffer.from(parsed.tag, "base64"));
@@ -35,7 +38,7 @@ export function decryptClevrSyncToken(payload: string) {
       decipher.final(),
     ]).toString("utf8");
   } catch {
-    throw new Error("Stored ClevrSync token cannot be decrypted.");
+    throw new StoredClevrSyncTokenError("Stored ClevrSync token cannot be decrypted.");
   }
 }
 

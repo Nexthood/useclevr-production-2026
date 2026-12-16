@@ -1,6 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 import { AVOUCH_REFERRAL_COOKIE, isAvouchClickId } from "@/lib/referrals/avouch";
+import { resolveClevrSyncBrowserOrigin } from "@/services/clevrsync/oauth-redirect";
+import { clevrSyncSessionExpired, clevrSyncSignIn } from "@/services/clevrsync/session-response";
 import { SQUARE_CALLBACK_PATH } from "@/integrations/retail/providers/square/square-oauth";
 import {
   applyRuntimeSecurityHeaders,
@@ -178,8 +180,18 @@ export default function proxy(request: NextRequest) {
     return redirectWithCsp(request, demoWorkspaceUrl, cspHeader);
   }
 
-  if (!isLoggedIn && pathname.startsWith(apiPrefix) && !isPublicApiPrefix && !isPublicApiPath) {
-    const response = NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const isClevrSyncApi = pathname.startsWith("/api/clevrsync/");
+  // Recognize chunked Auth.js sessions here and leave JWT validation to the route.
+  const hasClevrSyncSessionChunk = isClevrSyncApi && request.cookies.getAll().some(({ name }) =>
+    /^(?:__Secure-)?(?:authjs|next-auth)\.session-token\.0$/.test(name),
+  );
+
+  if (!isLoggedIn && !hasClevrSyncSessionChunk && pathname.startsWith(apiPrefix) && !isPublicApiPrefix && !isPublicApiPath) {
+    const response = pathname === "/api/clevrsync/google/oauth/start"
+      ? clevrSyncSignIn(resolveClevrSyncBrowserOrigin(nextUrl.origin))
+      : isClevrSyncApi
+        ? clevrSyncSessionExpired()
+        : NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     return applyResponseSecurityHeaders(request, response, cspHeader);
   }
 

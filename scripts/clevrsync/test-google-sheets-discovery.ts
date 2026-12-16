@@ -14,14 +14,8 @@ import { getClevrSyncEntitlement } from "@/services/clevrsync/entitlement";
 
 const SPREADSHEET_MIME = "application/vnd.google-apps.spreadsheet";
 
-type StubResponse = {
-  ok: boolean;
-  status: number;
-  json: () => Promise<unknown>;
-};
-
 function withStubbedFetch(
-  stub: (url: URL, init?: RequestInit) => StubResponse | Promise<StubResponse>,
+  stub: (url: URL, init?: RequestInit) => Response | Promise<Response>,
 ) {
   const calls: { url: URL; init?: RequestInit }[] = [];
   const original = globalThis.fetch;
@@ -38,12 +32,8 @@ function withStubbedFetch(
   };
 }
 
-function jsonResponse(status: number, payload: unknown): StubResponse {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => payload,
-  };
+function jsonResponse(status: number, payload: unknown) {
+  return Response.json(payload, { status });
 }
 
 function testAuthorizationUrlRequestsMinimumScopes() {
@@ -215,19 +205,19 @@ async function testListingErrorMapping() {
   const cases: {
     status: number;
     payload: unknown;
-    expectedStatus: "reconnect_required" | "error";
+    expectedCode: "google_token_rejected" | "google_request_failed";
   }[] = [
     {
       status: 401,
       payload: { error: { message: "Invalid Credentials" } },
-      expectedStatus: "reconnect_required",
+      expectedCode: "google_token_rejected",
     },
     {
       status: 403,
       payload: { error: { message: "The user does not have sufficient permissions" } },
-      expectedStatus: "error",
+      expectedCode: "google_request_failed",
     },
-    { status: 400, payload: { error: { message: "Invalid query" } }, expectedStatus: "error" },
+    { status: 400, payload: { error: { message: "Invalid query" } }, expectedCode: "google_request_failed" },
   ];
   for (const testCase of cases) {
     const stub = withStubbedFetch(() => jsonResponse(testCase.status, testCase.payload));
@@ -236,8 +226,8 @@ async function testListingErrorMapping() {
         listGoogleSpreadsheets({ accessToken: "t" }),
         (error: unknown) =>
           error instanceof GoogleSheetsProviderError &&
-          error.connectorStatus === testCase.expectedStatus,
-        `Drive ${testCase.status} must map to ${testCase.expectedStatus}`,
+          error.code === testCase.expectedCode,
+        `Drive ${testCase.status} must map to ${testCase.expectedCode}`,
       );
     } finally {
       stub.restore();
@@ -338,6 +328,7 @@ function testRouteSecurityInvariants() {
     "utf8",
   );
   const syncEngine = readFileSync("src/services/clevrsync/sync-engine.ts", "utf8");
+  const copy = readFileSync("src/app/(auth)/app/settings/data-connections/google-sheets-copy.ts", "utf8");
 
   for (const route of [spreadsheetsRoute, worksheetsRoute]) {
     assert.match(
@@ -357,7 +348,7 @@ function testRouteSecurityInvariants() {
     );
     assert.match(
       route,
-      /resolveOwnedGoogleSheetsConnector\(/,
+      /requireGoogleSheetsConnector\(/,
       "listing routes must resolve connector ownership server-side",
     );
     assert.doesNotMatch(
@@ -367,7 +358,7 @@ function testRouteSecurityInvariants() {
     );
     assert.match(
       route,
-      /code: "reconnect_required"/,
+      /withGoogleSheetsAccess\(/,
       "listing routes must return a clean reconnect payload",
     );
     for (const payload of extractJsonPayloads(route)) {
@@ -393,19 +384,19 @@ function testRouteSecurityInvariants() {
 
   assert.match(
     callbackRoute,
-    /scope: tokens\.scope \|\| getGoogleSheetsScope\(\)/,
+    /const scope = tokens\.scope \?\? getGoogleSheetsScopes\(\)/,
     "callback must keep storing the granted scope for upgrade detection",
   );
 
-  assert.match(page, /Paste Sheet URL manually/, "page must keep the manual URL fallback");
-  assert.match(page, /Google Sheets URL or spreadsheet ID/, "page must keep the manual URL field");
+  assert.match(copy, /Paste Sheet URL manually/, "page must keep the manual URL fallback");
+  assert.match(copy, /Google Sheets URL or spreadsheet ID/, "page must keep the manual URL field");
   assert.match(
     page,
     /role="combobox"/,
     "page must render a keyboard-accessible spreadsheet picker",
   );
-  assert.match(page, /Search spreadsheets/, "picker must support search");
-  assert.match(page, /Load more/, "picker must paginate large accounts");
+  assert.match(copy, /Search spreadsheets/, "picker must support search");
+  assert.match(copy, /Load more/, "picker must paginate large accounts");
   assert.match(
     page,
     /\/api\/clevrsync\/google\/spreadsheets\?/,
@@ -417,13 +408,13 @@ function testRouteSecurityInvariants() {
     "selecting a spreadsheet must load worksheets metadata",
   );
   assert.match(
-    page,
-    /"Load more"|Loading spreadsheets…|No spreadsheets found/,
+    copy,
+    /"Load more"|No spreadsheets found/,
     "picker must implement loading, empty, and pagination states",
   );
   assert.match(
     page,
-    /connectorId: selectedGoogleConnector\.id,\s*\n\s*spreadsheetId: googleSpreadsheet,\s*\n\s*worksheetName: googleWorksheet \|\| null,\s*\n\s*\}\),\s*\n\s*\}\);\s*\n\s*const payload = await response\.json\(\);\s*\n\s*if \(!response\.ok\) throw new Error\(payload\.error \|\| "Unable to preview Google Sheet"\);/,
+    /connectorId: selectedGoogleConnector\.id,\s*spreadsheetId: googleSpreadsheet,\s*worksheetName: googleWorksheet \|\| null/,
     "preview must keep using the canonical ClevrSync preview endpoint with the selected spreadsheet",
   );
   assert.match(
@@ -438,11 +429,11 @@ function testRouteSecurityInvariants() {
   );
   assert.match(
     page,
-    /"Sync now" : "Connect & Analyze"/,
+    /copy\.syncNow : copy\.connectAndAnalyze/,
     "linked sheets must expose Sync now after the first analysis",
   );
-  assert.match(page, /Last synced/, "returning users must see the last sync time");
-  assert.match(page, /Linked sheet:/, "returning users must see the linked spreadsheet by name");
+  assert.match(page, /copy\.lastSynced/, "returning users must see the last sync time");
+  assert.match(page, /copy\.linkedSheet/, "returning users must see the linked spreadsheet by name");
 }
 
 function testEntitlementGating() {

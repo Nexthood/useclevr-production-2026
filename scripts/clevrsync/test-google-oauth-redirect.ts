@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 
+import { NextRequest } from "next/server";
+import { encode, getToken } from "next-auth/jwt";
+
+import proxy from "../../src/proxy";
 import {
   buildClevrSyncGoogleRedirect,
   resolveClevrSyncBrowserOrigin,
@@ -141,6 +146,14 @@ withEnv(
   },
 );
 
+withEnv({
+  NODE_ENV: "production",
+  NEXT_PUBLIC_APP_URL: "https://test.useclevr.com",
+  GOOGLE_CLEVRSYNC_REDIRECT_URI: "https://app.useclevr.com/api/clevrsync/google/oauth/callback",
+}, () => {
+  assert.equal(resolveClevrSyncGoogleRedirectUri(), "https://test.useclevr.com/api/clevrsync/google/oauth/callback");
+});
+
 // Production with an unsafe configured redirect_uri: the internal value is ignored
 // and the safe public-origin fallback is used instead.
 withEnv(
@@ -241,8 +254,8 @@ assert.match(
 );
 assert.match(
   callbackSource,
-  /encryptClevrSyncToken/,
-  "callback route must keep token encryption",
+  /saveGoogleSheetsAuthorization/,
+  "callback route must use the encrypted authorization store",
 );
 const startSource = readFileSync("src/app/api/clevrsync/google/oauth/start/route.ts", "utf8");
 assert.match(
@@ -256,4 +269,43 @@ assert.match(
   "start route must resolve the authorization redirect_uri through the shared resolver",
 );
 
-console.log("ClevrSync Google OAuth redirect origin checks passed.");
+async function testClevrSyncProxySessionGate() {
+  const routes = ["google/spreadsheets", "google/worksheets", "preview", "sync"];
+  const secret = randomBytes(32).toString("base64");
+  const sessionCookie = "__Secure-authjs.session-token";
+  const token = await encode({
+    salt: sessionCookie,
+    secret,
+    token: { sub: "synthetic-user", name: "Synthetic " + "x".repeat(4_000) },
+  });
+  const chunked = [token.slice(0, 3_900), token.slice(3_900)]
+    .map((chunk, index) => `${sessionCookie}.${index}=${chunk}`).join("; ");
+  const origin = "https://test.useclevr.com";
+
+  for (const route of routes) {
+    const url = `${origin}/api/clevrsync/${route}`;
+    const method = route.startsWith("google/") ? "GET" : "POST";
+    const anonymous = proxy(new NextRequest(url, { method }));
+    assert.equal(anonymous.status, 401);
+    assert.equal((await anonymous.json()).code, "session_expired");
+
+    const authenticated = new NextRequest(url, { method, headers: { cookie: chunked } });
+    assert.equal(proxy(authenticated).headers.get("x-middleware-next"), "1");
+    assert.equal((await getToken({ req: authenticated, secret, secureCookie: true }))?.sub, "synthetic-user");
+  }
+
+  withEnv({ NODE_ENV: "production", AUTH_URL: origin }, () => {
+    const start = proxy(new NextRequest(`${origin}/api/clevrsync/google/oauth/start`));
+    const redirect = new URL(start.headers.get("location")!);
+    assert.equal(redirect.origin, origin);
+    assert.equal(redirect.pathname, "/login");
+    assert.equal(redirect.searchParams.get("callbackUrl"), "/app/settings/data-connections");
+  });
+}
+
+testClevrSyncProxySessionGate()
+  .then(() => console.log("ClevrSync Google OAuth redirect and proxy session checks passed."))
+  .catch((error: unknown) => {
+    console.error(error);
+    process.exitCode = 1;
+  });

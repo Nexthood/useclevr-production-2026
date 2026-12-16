@@ -39,6 +39,10 @@
 
 ### Fixed
 
+- Refresh Google Sheets access automatically and show a single connection status with a reconnect action that keeps the worksheet and dataset linked.
+
+- Recognize active UseClevr sessions before prompting a user to sign in again for Google Sheets.
+
 - Show both partner programs and their application buttons when users ask Usy for a general partner program overview.
 
 - Update the partner program selection when a user opens a different application from Usy while keeping the entered form details.
