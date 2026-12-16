@@ -3,7 +3,7 @@
 - UseClevr session validation and Google authorization return distinct error codes. Preview and worksheet discovery read connector metadata without replacing the existing link.
 - Store refreshed Google credentials with the connector's encrypted PostgreSQL grant. Renew once across concurrent requests, preserve refresh tokens when Google omits them, and retry one rejected Google request.
 - Reauthorize the existing connector and keep its worksheet and dataset. Serialize syncs per connector and replace dataset rows atomically. Recover legacy dataset links from completed runs.
-- The disposable PostgreSQL integration test uses synthetic Google responses to cover selection, manual URLs, reconnect, session expiry, role and owner isolation, token reuse in a fresh process, parallel requests and dataset rollback.
+- The disposable PostgreSQL integration test uses synthetic Google responses to cover selection, manual URLs, reconnect, session expiry, role and owner isolation, token reuse in a fresh process, parallel requests and dataset rollback. The full repository regression suite passes.
 - T-1125 tracks authenticated TEST synchronization, Google OAuth console and Railway configuration verification, and the production promotion gate.
 - Apply AGENTS.md, .kilo/agent/changelog.md, ai-chat-behavior.config.ts, gemini-behavior.config.ts and the post-interaction memory prompt.
 

@@ -39,7 +39,7 @@
 
 ### Fixed
 
-- Refresh Google Sheets access automatically and let users reconnect to the same linked worksheet and dataset when Google requires consent.
+- Refresh Google Sheets access automatically and show a single connection status with a reconnect action that keeps the worksheet and dataset linked.
 
 - Show both partner programs and their application buttons when users ask Usy for a general partner program overview.
 
