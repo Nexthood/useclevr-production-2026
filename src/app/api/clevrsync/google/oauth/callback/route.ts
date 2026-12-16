@@ -3,9 +3,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/auth/auth";
 import { requireBuiltinUserRecord } from "@/lib/auth/builtin-user-store";
 import {
-  createGoogleSheetsConnector,
   exchangeGoogleSheetsCode,
   getGoogleSheetsScope,
+  getGoogleSheetsScopes,
 } from "@/services/clevrsync";
 import { requireClevrSyncAccess } from "@/services/clevrsync/access";
 import { verifyGoogleOAuthState } from "@/services/clevrsync/google-oauth-state";
@@ -13,7 +13,7 @@ import {
   resolveClevrSyncBrowserOrigin,
   resolveClevrSyncGoogleRedirectUri,
 } from "@/services/clevrsync/oauth-redirect";
-import { encryptClevrSyncToken } from "@/services/clevrsync/token-vault";
+import { saveGoogleSheetsAuthorization } from "@/services/clevrsync/google-auth-store";
 
 export const dynamic = "force-dynamic";
 
@@ -38,19 +38,12 @@ export async function GET(request: NextRequest) {
       redirectUri: resolveClevrSyncGoogleRedirectUri(request.nextUrl.origin),
     });
 
-    const connector = await createGoogleSheetsConnector({
-      userId: session.user.id,
-      type: "google_sheets",
-      displayName: "Google Sheets",
-      sourceMeta: {
-        scope: tokens.scope || getGoogleSheetsScope(),
-        selectedByUser: true,
-      },
-      accessTokenEncrypted: encryptClevrSyncToken(tokens.accessToken),
-      refreshTokenEncrypted: tokens.refreshToken
-        ? encryptClevrSyncToken(tokens.refreshToken)
-        : null,
-      tokenExpiresAt: tokens.expiresAt,
+    const scope = tokens.scope ?? getGoogleSheetsScopes().join(" ");
+    if (!scope.split(/\s+/).includes(getGoogleSheetsScope())) {
+      return NextResponse.redirect(fallbackUrl);
+    }
+    const connector = await saveGoogleSheetsAuthorization(session.user.id, state.connectorId, {
+      ...tokens, scope,
     });
 
     const redirectUrl = new URL(state.returnTo, browserOrigin);

@@ -109,6 +109,7 @@
     "test:business-profile-editability": "node -r tsx/esm scripts/business/test-business-profile-editability.ts",
     "test:business-profile-context": "node -r tsx/esm scripts/business/test-accountancy-business-profile-source.ts",
     "test:clevrsync": "node -r tsx/esm scripts/clevrsync/test-clevrsync.ts",
+    "test:clevrsync-google-auth:integration": "node -r tsx/esm --import ./scripts/clevrsync/mocks/register-auth-integration.mjs scripts/clevrsync/test-google-auth-integration.ts",
     "test:clevrsync-sheets-discovery": "node -r tsx/esm --import ./scripts/clevrsync/mocks/register-hooks.mjs scripts/clevrsync/test-google-sheets-discovery.ts",
     "test:beta-pr-automation": "node -r tsx/esm scripts/health/test-beta-pr-automation.ts",
     "test:clevrsync-retail-profitability": "node -r tsx/esm scripts/analysis/test-clevrsync-retail-profitability-semantics.ts",

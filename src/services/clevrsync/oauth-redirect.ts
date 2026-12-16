@@ -22,11 +22,11 @@ export function resolveClevrSyncBrowserOrigin(requestOrigin?: string | null) {
 
 export function resolveClevrSyncGoogleRedirectUri(requestOrigin?: string | null) {
   const configured = process.env.GOOGLE_CLEVRSYNC_REDIRECT_URI?.trim();
-  if (configured && isSafeBrowserUrl(configured)) return configured;
-  return new URL(
-    GOOGLE_CALLBACK_PATH,
-    resolveClevrSyncBrowserOrigin(requestOrigin),
-  ).toString();
+  const expected = new URL(GOOGLE_CALLBACK_PATH, resolveClevrSyncBrowserOrigin(requestOrigin));
+  if (configured && isSafeBrowserUrl(configured) && new URL(configured).href === expected.href) {
+    return configured;
+  }
+  return expected.href;
 }
 
 export function buildClevrSyncGoogleRedirect(input: {

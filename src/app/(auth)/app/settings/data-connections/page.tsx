@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  CheckCircle2,
   ChevronDown,
   Database,
   FileSpreadsheet,
@@ -13,6 +12,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useLanguage } from "@/lib/i18n/language-context";
+import { googleSheetsCopy, type GoogleSheetsCopy } from "./google-sheets-copy";
 import type { ClevrSyncPreview } from "@/services/clevrsync/types";
 
 type Connector = {
@@ -25,6 +26,10 @@ type Connector = {
 };
 
 type ConnectorType = "google_sheets";
+type ConnectionState = "connected" | "reconnect_required" | "disconnected" | "connecting" | "temporary_error";
+type OperationMessage = "worksheetsFailed" | "previewFailed" | "syncFailed" | "previewReady" | "syncInProgress";
+type GoogleApiError = { code?: string };
+
 
 type SpreadsheetSummary = {
   id: string;
@@ -79,20 +84,24 @@ const connectorOptions: Array<{
 export default function DataConnectionsPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [connectors, setConnectors] = useState<Connector[]>([]);
+  const { language } = useLanguage();
+  const copy = googleSheetsCopy[language];
+  const [selectedGoogleConnector, setSelectedGoogleConnector] = useState<Connector | null>(null);
+  const [connectionState, setConnectionState] = useState<ConnectionState>("connecting");
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const [discoveryScopeRequired, setDiscoveryScopeRequired] = useState(false);
   const [accessLoaded, setAccessLoaded] = useState(false);
   const [googlePreview, setGooglePreview] = useState<ClevrSyncPreview | null>(null);
   const [googleSpreadsheet, setGoogleSpreadsheet] = useState("");
   const [googleWorksheet, setGoogleWorksheet] = useState("");
-  const [googleMessage, setGoogleMessage] = useState<string | null>(null);
+  const [googleMessage, setGoogleMessage] = useState<OperationMessage | null>(null);
   const [access, setAccess] = useState<ClevrSyncAccess | null>(null);
   const [isGooglePreviewing, setIsGooglePreviewing] = useState(false);
   const [isGoogleSyncing, setIsGoogleSyncing] = useState(false);
   const [spreadsheets, setSpreadsheets] = useState<SpreadsheetSummary[]>([]);
   const [spreadsheetSearch, setSpreadsheetSearch] = useState("");
   const [isListingSpreadsheets, setIsListingSpreadsheets] = useState(false);
-  const [spreadsheetsError, setSpreadsheetsError] = useState<string | null>(null);
-  const [reconnectHint, setReconnectHint] = useState<string | null>(null);
+  const [spreadsheetsError, setSpreadsheetsError] = useState(false);
   const [nextPageToken, setNextPageToken] = useState<string | null>(null);
   const [worksheets, setWorksheets] = useState<WorksheetSummary[]>([]);
   const [isListingWorksheets, setIsListingWorksheets] = useState(false);
@@ -106,57 +115,46 @@ export default function DataConnectionsPage() {
   const manualUrlTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const initializedConnectorRef = useRef<string | null>(null);
 
-  const selectedGoogleConnector = connectors.find((item) => item.type === "google_sheets") ?? null;
   const googleConnectorId = selectedGoogleConnector?.id ?? null;
-  const canGooglePreview = Boolean(selectedGoogleConnector && googleSpreadsheet.trim());
+  const googleAuthorized = access?.enabled === true && connectionState === "connected" && !sessionExpired;
+  const canGooglePreview = Boolean(googleAuthorized && googleConnectorId && googleSpreadsheet.trim() && !isListingWorksheets);
   const pickerLabel =
     spreadsheets.find((sheet) => sheet.id === googleSpreadsheet)?.name ||
     selectedSpreadsheetName ||
-    (googleSpreadsheet ? "Selected spreadsheet" : "Choose spreadsheet");
-  const activeConnector =
-    activePanel === "google_sheets" ? selectedGoogleConnector : null;
+    (googleSpreadsheet ? copy.selectedSpreadsheet : copy.chooseSpreadsheet);
+  const requestedConnectorId = searchParams.get("connectorId");
+  const oauthFailed = searchParams.get("google") === "error";
 
   useEffect(() => {
-    loadConnectors();
-    loadAccess();
-  }, []);
+    void loadAccess();
+    void loadConnectors(oauthFailed);
+  }, [requestedConnectorId, oauthFailed]);
 
   useEffect(() => {
-    if (searchParams.get("google") === "connected") {
-      setGoogleMessage("Google Sheets connected");
-      loadConnectors();
-    } else if (searchParams.get("google") === "error") {
-      setGoogleMessage("Google Sheets connection failed");
-    }
-  }, [searchParams]);
-
-  useEffect(() => {
-    if (!googleConnectorId) return;
-    if (initializedConnectorRef.current === googleConnectorId) return;
+    if (!googleConnectorId || initializedConnectorRef.current === googleConnectorId) return;
     initializedConnectorRef.current = googleConnectorId;
     setSpreadsheets([]);
     setNextPageToken(null);
-    setSpreadsheetsError(null);
-    setReconnectHint(null);
+    setSpreadsheetsError(false);
+    setDiscoveryScopeRequired(false);
     setPickerOpen(false);
-    setPickerActiveIndex(0);
-    const linkedSpreadsheetId = readMetaString(selectedGoogleConnector?.sourceMeta?.spreadsheetId);
-    if (linkedSpreadsheetId) {
-      setGoogleSpreadsheet(linkedSpreadsheetId);
-      setSelectedSpreadsheetName(
-        readMetaString(selectedGoogleConnector?.sourceMeta?.spreadsheetName) || "Selected spreadsheet",
-      );
-      const linkedWorksheet = readMetaString(selectedGoogleConnector?.sourceMeta?.worksheetName);
-      setGoogleWorksheet(linkedWorksheet ?? "");
-      void fetchWorksheets(linkedSpreadsheetId, googleConnectorId);
-    } else {
-      setGoogleSpreadsheet("");
-      setGoogleWorksheet("");
-      setSelectedSpreadsheetName(null);
-      setWorksheets([]);
-    }
-    void loadSpreadsheets();
+    const meta = selectedGoogleConnector?.sourceMeta;
+    setGoogleSpreadsheet(readMetaString(meta?.spreadsheetId) ?? "");
+    setSelectedSpreadsheetName(readMetaString(meta?.spreadsheetName));
+    setGoogleWorksheet(readMetaString(meta?.worksheetName) ?? "");
+    setWorksheets([]);
   }, [googleConnectorId]);
+
+  useEffect(() => {
+    if (!googleAuthorized || !googleConnectorId) return;
+    const spreadsheetValue = googleSpreadsheet || readMetaString(selectedGoogleConnector?.sourceMeta?.spreadsheetId);
+    if (spreadsheetValue && looksLikeSpreadsheetValue(spreadsheetValue)) void fetchWorksheets(spreadsheetValue);
+    return () => {
+      worksheetAbortRef.current?.abort();
+      loadAbortRef.current?.abort();
+      if (manualUrlTimerRef.current) clearTimeout(manualUrlTimerRef.current);
+    };
+  }, [googleAuthorized, googleConnectorId]);
 
   useEffect(() => {
     if (!pickerOpen) return;
@@ -166,19 +164,59 @@ export default function DataConnectionsPage() {
     return () => clearTimeout(handle);
   }, [spreadsheetSearch, pickerOpen]);
 
-  async function loadConnectors() {
-    const response = await fetch("/api/clevrsync/connectors");
-    if (!response.ok) return;
-    const payload = await response.json();
-    setConnectors(Array.isArray(payload.connectors) ? payload.connectors : []);
+  function handleConnectionError(payload: GoogleApiError | null, status: number) {
+    switch (payload?.code) {
+      case "session_expired":
+        setSessionExpired(true);
+        setConnectionState("disconnected");
+        break;
+      case "reconnect_required":
+      case "google_scope_required":
+        setConnectionState((current) => current === "disconnected" ? current : "reconnect_required");
+        break;
+      case "google_not_connected":
+        setConnectionState("disconnected");
+        break;
+      default:
+        if (status < 500) return false;
+        setConnectionState((current) => current === "connected" ? "temporary_error" : current);
+    }
+    setGoogleMessage(null);
+    setPickerOpen(false);
+    return true;
+  }
+
+  async function loadConnectors(afterOAuthError = false) {
+    try {
+      const params = new URLSearchParams();
+      if (requestedConnectorId) params.set("connectorId", requestedConnectorId);
+      const response = await fetch(`/api/clevrsync/connectors?${params}`, { cache: "no-store" });
+      const payload = await response.json();
+      if (!response.ok) {
+        if (response.status === 401) handleConnectionError(payload, 401);
+        else setConnectionState(response.status === 403 ? "disconnected" : "temporary_error");
+        return;
+      }
+      const connector = (payload.connectors as Connector[]).find((item) => item.id === payload.googleConnectorId) ?? null;
+      setSelectedGoogleConnector(connector);
+      setConnectionState(afterOAuthError && payload.connectionState !== "reconnect_required"
+        ? "temporary_error"
+        : payload.connectionState);
+    } catch {
+      setConnectionState("temporary_error");
+    }
   }
 
   async function loadAccess() {
-    const response = await fetch("/api/clevrsync/access", { cache: "no-store" });
-    if (!response.ok) return;
-    const payload = await response.json();
-    setAccess(payload.access);
-    setAccessLoaded(true);
+    try {
+      const response = await fetch("/api/clevrsync/access", { cache: "no-store" });
+      if (response.status === 401) handleConnectionError({ code: "session_expired" }, 401);
+      if (response.ok) setAccess((await response.json()).access);
+    } catch {
+      setConnectionState("temporary_error");
+    } finally {
+      setAccessLoaded(true);
+    }
   }
 
   async function loadSpreadsheets(options?: {
@@ -186,18 +224,17 @@ export default function DataConnectionsPage() {
     pageToken?: string | null;
     append?: boolean;
   }) {
-    if (!access?.enabled || !selectedGoogleConnector) return;
+    if (!googleAuthorized || !selectedGoogleConnector) return;
     loadAbortRef.current?.abort();
     const controller = new AbortController();
     loadAbortRef.current = controller;
     if (!options?.append) {
       setIsListingSpreadsheets(true);
-      setSpreadsheetsError(null);
+      setSpreadsheetsError(false);
     }
-    setReconnectHint(null);
 
     try {
-      const params = new URLSearchParams();
+      const params = new URLSearchParams({ connectorId: selectedGoogleConnector.id });
       if (options?.search) params.set("search", options.search);
       if (options?.pageToken) params.set("pageToken", options.pageToken);
       const response = await fetch(`/api/clevrsync/google/spreadsheets?${params.toString()}`, {
@@ -207,32 +244,33 @@ export default function DataConnectionsPage() {
       const payload = await response.json().catch(() => null);
       if (controller.signal.aborted) return;
       if (!response.ok) {
-        if (response.status === 401) {
-          setReconnectHint(
-            payload?.error || "Reconnect Google Sheets to browse your spreadsheets.",
-          );
-          setSpreadsheets([]);
-          setNextPageToken(null);
-        } else {
-          setSpreadsheetsError(payload?.error || "Unable to list spreadsheets");
+        if (payload?.code === "google_discovery_scope_required") {
+          setDiscoveryScopeRequired(true);
+          setPickerOpen(false);
+          setManualEntryOpen(true);
+        } else if (!handleConnectionError(payload, response.status)) {
+          setSpreadsheetsError(true);
         }
+        setSpreadsheets([]);
+        setNextPageToken(null);
         return;
       }
+      setDiscoveryScopeRequired(false);
       const list = Array.isArray(payload?.spreadsheets) ? payload.spreadsheets : [];
       setSpreadsheets((current) => (options?.append ? [...current, ...list] : list));
       setNextPageToken(typeof payload?.nextPageToken === "string" ? payload.nextPageToken : null);
-    } catch (error) {
+    } catch {
       if (controller.signal.aborted) return;
-      setSpreadsheetsError(error instanceof Error ? error.message : "Unable to list spreadsheets");
+      handleConnectionError(null, 503);
     } finally {
       if (!controller.signal.aborted) setIsListingSpreadsheets(false);
     }
   }
 
-  async function fetchWorksheets(spreadsheetValue: string, connectorIdOverride?: string) {
-    const connectorId = connectorIdOverride || selectedGoogleConnector?.id;
+  async function fetchWorksheets(spreadsheetValue: string) {
+    const connectorId = googleConnectorId;
     const trimmed = spreadsheetValue.trim();
-    if (!access?.enabled || !connectorId || !trimmed) return;
+    if (!googleAuthorized || !connectorId || !trimmed) return;
     worksheetAbortRef.current?.abort();
     const controller = new AbortController();
     worksheetAbortRef.current = controller;
@@ -249,11 +287,7 @@ export default function DataConnectionsPage() {
       if (controller.signal.aborted) return;
       if (!response.ok) {
         setWorksheets([]);
-        if (response.status === 401) {
-          setReconnectHint(payload?.error || "Reconnect Google Sheets");
-        } else {
-          setGoogleMessage(payload?.error || "Unable to load worksheets");
-        }
+        if (!handleConnectionError(payload, response.status)) setGoogleMessage("worksheetsFailed");
         return;
       }
       const list: WorksheetSummary[] = Array.isArray(payload?.worksheets)
@@ -268,18 +302,16 @@ export default function DataConnectionsPage() {
         setSelectedSpreadsheetName(payload.spreadsheetName);
       }
       const titles = list.map((item) => item.title);
-      setGoogleWorksheet((current) => (current && titles.includes(current) ? current : titles[0] || ""));
-      setGoogleMessage(null);
-    } catch (error) {
-      if (!controller.signal.aborted) {
-        setGoogleMessage(error instanceof Error ? error.message : "Unable to load worksheets");
-      }
+      setGoogleWorksheet((current) => current || titles[0] || "");
+    } catch {
+      if (!controller.signal.aborted) handleConnectionError(null, 503);
     } finally {
       if (!controller.signal.aborted) setIsListingWorksheets(false);
     }
   }
 
   function selectSpreadsheet(sheet: SpreadsheetSummary) {
+    if (manualUrlTimerRef.current) clearTimeout(manualUrlTimerRef.current);
     setPickerOpen(false);
     setGoogleSpreadsheet(sheet.id);
     setSelectedSpreadsheetName(sheet.name);
@@ -291,6 +323,10 @@ export default function DataConnectionsPage() {
   }
 
   function handleManualSpreadsheetChange(value: string) {
+    worksheetAbortRef.current?.abort();
+    setIsListingWorksheets(false);
+    setSelectedSpreadsheetName(null);
+    setGoogleMessage(null);
     setGoogleSpreadsheet(value);
     setGooglePreview(null);
     setWorksheets([]);
@@ -305,8 +341,11 @@ export default function DataConnectionsPage() {
 
   function handleGoogleConnect() {
     if (!access?.enabled) return;
-    window.location.href =
-      "/api/clevrsync/google/oauth/start?returnTo=/app/settings/data-connections";
+    setConnectionState("connecting");
+    setGoogleMessage(null);
+    const params = new URLSearchParams({ returnTo: "/app/settings/data-connections" });
+    if (googleConnectorId) params.set("connectorId", googleConnectorId);
+    window.location.assign(`/api/clevrsync/google/oauth/start?${params}`);
   }
 
   async function handleGooglePreview() {
@@ -326,13 +365,15 @@ export default function DataConnectionsPage() {
         }),
       });
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || "Unable to preview Google Sheet");
+      if (!response.ok) {
+        if (!handleConnectionError(payload, response.status)) setGoogleMessage("previewFailed");
+        return;
+      }
       setGooglePreview(payload.preview);
       setGoogleWorksheet(payload.preview?.googleSheets?.worksheetName || "");
-      setGoogleMessage("Google Sheet preview ready");
-      await loadConnectors();
-    } catch (error) {
-      setGoogleMessage(error instanceof Error ? error.message : "Unable to preview Google Sheet");
+      setGoogleMessage("previewReady");
+    } catch {
+      handleConnectionError(null, 503);
     } finally {
       setIsGooglePreviewing(false);
     }
@@ -340,7 +381,7 @@ export default function DataConnectionsPage() {
 
   async function handleGoogleSync() {
     if (!access?.enabled) return;
-    if (!selectedGoogleConnector || !googleSpreadsheet.trim()) return;
+    if (!selectedGoogleConnector || !canGooglePreview) return;
     setIsGoogleSyncing(true);
     setGoogleMessage(null);
 
@@ -355,19 +396,22 @@ export default function DataConnectionsPage() {
         }),
       });
       const payload = await response.json();
-      if (!response.ok)
-        throw new Error(payload.upload?.error || payload.error || "Unable to sync Google Sheet");
+      if (!response.ok) {
+        if (!handleConnectionError(payload, response.status)) {
+          setGoogleMessage(payload.code === "sync_in_progress" ? "syncInProgress" : "syncFailed");
+        }
+        return;
+      }
 
       const nextHref = getClevrSyncDatasetHref(payload);
       if (!nextHref) {
-        throw new Error("Google Sheet synced, but UseClevr did not return an analysis destination.");
+        setGoogleMessage("syncFailed");
+        return;
       }
 
-      setGoogleMessage("Google Sheet synced");
-      await loadConnectors();
       router.push(nextHref);
-    } catch (error) {
-      setGoogleMessage(error instanceof Error ? error.message : "Unable to sync Google Sheet");
+    } catch {
+      handleConnectionError(null, 503);
     } finally {
       setIsGoogleSyncing(false);
     }
@@ -386,12 +430,6 @@ export default function DataConnectionsPage() {
               are uploaded through the normal UseClevr upload.
             </p>
           </div>
-          {activeConnector ? (
-            <span className="inline-flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm font-medium text-emerald-700 dark:text-emerald-300">
-              <CheckCircle2 className="h-4 w-4" />
-              {connectorOptions.find((option) => option.type === activePanel)?.label} connected
-            </span>
-          ) : null}
         </div>
       </section>
 
@@ -399,7 +437,7 @@ export default function DataConnectionsPage() {
         {connectorOptions.map((option) => {
           const Icon = option.icon;
           const available = true;
-          const connector = connectors.find((item) => item.type === option.type) ?? null;
+          const connector = selectedGoogleConnector;
           const locked = accessLoaded && access?.enabled === false;
           const isActive = activePanel === option.type;
           return (
@@ -456,34 +494,45 @@ export default function DataConnectionsPage() {
               <div>
                 <CardTitle>Google Sheets</CardTitle>
                 <CardDescription>
-                  Choose one of your Google Sheets, preview a worksheet, and sync it into UseClevr
-                  datasets.
+                  {copy.description}
                 </CardDescription>
               </div>
-              <ConnectionBadge connector={selectedGoogleConnector} />
+              <span role="status" className="rounded-md border border-border bg-background px-3 py-2 text-sm font-medium text-muted-foreground">
+                {copy[connectionState]}
+              </span>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-            {!selectedGoogleConnector ? (
-              access?.enabled === false ? (
-                <PremiumLock access={access} />
-              ) : (
+            {accessLoaded && access?.enabled === false ? <PremiumLock access={access} /> : null}
+            {sessionExpired ? (
+              <Link href="/login?callbackUrl=/app/settings/data-connections" className="text-sm text-primary underline">
+                {copy.signIn}
+              </Link>
+            ) : null}
+            {access?.enabled && !sessionExpired && (connectionState === "reconnect_required" || connectionState === "disconnected" || (googleAuthorized && discoveryScopeRequired)) ? (
+              <div className="flex flex-wrap items-center gap-3">
                 <Button type="button" onClick={handleGoogleConnect}>
                   <Database className="mr-2 h-4 w-4" />
-                  Connect Google Sheets
+                  {selectedGoogleConnector ? copy.reconnect : copy.connect}
                 </Button>
-              )
-            ) : (
-              <>
-                {reconnectHint ? (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/30 bg-amber-500/5 p-3">
-                    <p className="text-sm text-amber-800 dark:text-amber-200">{reconnectHint}</p>
-                    <Button type="button" variant="outline" onClick={handleGoogleConnect}>
-                      Reconnect Google Sheets
-                    </Button>
-                  </div>
-                ) : null}
+                {googleAuthorized && discoveryScopeRequired ? <p className="text-sm text-muted-foreground">{copy.discoveryScope}</p> : null}
+              </div>
+            ) : null}
+            {connectionState === "temporary_error" && !sessionExpired ? (
+              <Button type="button" variant="outline" onClick={() => {
+                setConnectionState("connecting");
+                setGoogleMessage(null);
+                setIsListingWorksheets(false);
+                setIsListingSpreadsheets(false);
+                void loadAccess();
+                void loadConnectors();
+              }}>
+                {copy.retry}
+              </Button>
+            ) : null}
 
+            {selectedGoogleConnector ? (
+              <>
                 <div className="space-y-4 rounded-md border border-border bg-background/70 p-4">
                   <div className="grid gap-3 lg:grid-cols-2">
                     <div className="space-y-1">
@@ -491,13 +540,15 @@ export default function DataConnectionsPage() {
                         htmlFor="clevrsync-spreadsheet-picker"
                         className="text-sm font-medium text-foreground"
                       >
-                        Spreadsheet
+                        {copy.spreadsheet}
                       </label>
                       <SpreadsheetPicker
                         id="clevrsync-spreadsheet-picker"
                         spreadsheets={spreadsheets}
                         isLoading={isListingSpreadsheets}
-                        error={spreadsheetsError}
+                        copy={copy}
+                        disabled={!googleAuthorized || discoveryScopeRequired}
+                        error={spreadsheetsError ? copy.spreadsheetsFailed : null}
                         open={pickerOpen}
                         activeIndex={pickerActiveIndex}
                         hasMore={Boolean(nextPageToken)}
@@ -521,12 +572,13 @@ export default function DataConnectionsPage() {
                         htmlFor="clevrsync-worksheet-select"
                         className="text-sm font-medium text-foreground"
                       >
-                        Worksheet
+                        {copy.worksheet}
                       </label>
                       <div className="relative">
                         <select
                           id="clevrsync-worksheet-select"
                           value={googleWorksheet}
+                          disabled={!googleAuthorized || isListingWorksheets}
                           onChange={(event) => {
                             setGoogleWorksheet(event.target.value);
                             setGooglePreview(null);
@@ -534,8 +586,11 @@ export default function DataConnectionsPage() {
                           className="h-11 w-full appearance-none rounded-md border border-input bg-background px-3 pr-9 text-sm text-foreground outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <option value="">
-                            {isListingWorksheets ? "Loading worksheets…" : "First worksheet"}
+                            {isListingWorksheets ? copy.loading : copy.firstWorksheet}
                           </option>
+                          {googleWorksheet && !worksheets.some((sheet) => sheet.title === googleWorksheet) ? (
+                            <option value={googleWorksheet}>{googleWorksheet}</option>
+                          ) : null}
                           {worksheets.map((worksheet) => (
                             <option key={worksheet.title} value={worksheet.title}>
                               {worksheet.title}
@@ -556,26 +611,26 @@ export default function DataConnectionsPage() {
                       type="button"
                       variant="outline"
                       onClick={handleGooglePreview}
-                      disabled={!access?.enabled || !canGooglePreview || isGooglePreviewing}
+                      disabled={!canGooglePreview || isGooglePreviewing || isGoogleSyncing}
                     >
                       {isGooglePreviewing ? (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       ) : (
                         <FileSpreadsheet className="mr-2 h-4 w-4" />
                       )}
-                      Preview
+                      {copy.preview}
                     </Button>
                     <Button
                       type="button"
                       onClick={handleGoogleSync}
-                      disabled={!access?.enabled || !canGooglePreview || isGoogleSyncing}
+                      disabled={!canGooglePreview || isGoogleSyncing || isGooglePreviewing}
                     >
                       {isGoogleSyncing ? (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       ) : (
                         <Database className="mr-2 h-4 w-4" />
                       )}
-                      {selectedGoogleConnector.sourceMeta?.datasetId ? "Sync now" : "Connect & Analyze"}
+                      {selectedGoogleConnector.sourceMeta?.datasetId ? copy.syncNow : copy.connectAndAnalyze}
                     </Button>
                   </div>
 
@@ -586,45 +641,45 @@ export default function DataConnectionsPage() {
                       aria-expanded={manualEntryOpen}
                       onClick={() => setManualEntryOpen((open) => !open)}
                     >
-                      {manualEntryOpen ? "Hide manual URL entry" : "Paste Sheet URL manually"}
+                      {manualEntryOpen ? copy.hideManual : copy.pasteUrl}
                     </button>
                     {manualEntryOpen ? (
                       <input
                         type="text"
                         value={googleSpreadsheet}
+                        disabled={!googleAuthorized}
                         onChange={(event) => handleManualSpreadsheetChange(event.target.value)}
-                        placeholder="Google Sheets URL or spreadsheet ID"
-                        aria-label="Google Sheets URL or spreadsheet ID"
+                        placeholder={copy.urlPlaceholder}
+                        aria-label={copy.urlPlaceholder}
                         className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring"
                       />
                     ) : null}
                   </div>
                 </div>
-                {access?.enabled === false ? <PremiumLock access={access} /> : null}
 
-                {googleMessage ? (
-                  <p className="text-sm text-muted-foreground">{googleMessage}</p>
+                {googleAuthorized && googleMessage ? (
+                  <p role="status" className="text-sm text-muted-foreground">{copy[googleMessage]}</p>
                 ) : null}
                 <div className="space-y-1 text-sm text-muted-foreground">
                   {selectedGoogleConnector.sourceMeta?.datasetId ? (
                     <p>
-                      Linked sheet: {pickerLabel}
-                      {googleWorksheet ? ` · Worksheet: ${googleWorksheet}` : ""}
+                      {copy.linkedSheet} {readMetaString(selectedGoogleConnector.sourceMeta?.spreadsheetName) || readMetaString(selectedGoogleConnector.sourceMeta?.spreadsheetId)}
+                      {readMetaString(selectedGoogleConnector.sourceMeta?.worksheetName) ? ` · ${copy.worksheet} ${selectedGoogleConnector.sourceMeta?.worksheetName}` : ""}
                     </p>
                   ) : null}
                   {selectedGoogleConnector.sourceMeta?.lastSuccessfulSync ? (
                     <p>
-                      Last synced{" "}
+                      {copy.lastSynced}{" "}
                       {new Date(
                         String(selectedGoogleConnector.sourceMeta.lastSuccessfulSync),
-                      ).toLocaleString()}
+                      ).toLocaleString(language)}
                     </p>
                   ) : null}
                 </div>
 
-                {googlePreview ? <PreviewTable preview={googlePreview} /> : null}
+                {googlePreview ? <PreviewTable preview={googlePreview} copy={copy} /> : null}
               </>
-            )}
+            ) : null}
           </CardContent>
         </Card>
       ) : null}
@@ -669,33 +724,6 @@ function readSyncString(value: unknown) {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
-function ConnectionBadge({ connector }: { connector: Connector | null }) {
-  if (!connector) {
-    return (
-      <span className="rounded-md border border-border bg-background px-3 py-2 text-sm font-medium text-muted-foreground">
-        Not connected
-      </span>
-    );
-  }
-
-  const label =
-    connector.status === "connected"
-      ? "Connected"
-      : connector.status === "reconnect_required"
-        ? "Reconnect required"
-        : connector.status === "error"
-          ? "Error"
-          : connector.status === "syncing"
-            ? "Syncing"
-            : connector.status;
-
-  return (
-    <span className="rounded-md border border-border bg-background px-3 py-2 text-sm font-medium text-muted-foreground">
-      {label}
-    </span>
-  );
-}
-
 function PremiumLock({ access }: { access: ClevrSyncAccess }) {
   return (
     <div className="rounded-md border border-primary/20 bg-primary/5 p-4">
@@ -716,6 +744,8 @@ function PremiumLock({ access }: { access: ClevrSyncAccess }) {
 }
 
 function SpreadsheetPicker(props: {
+  copy: GoogleSheetsCopy;
+  disabled: boolean;
   id: string;
   spreadsheets: SpreadsheetSummary[];
   isLoading: boolean;
@@ -735,6 +765,8 @@ function SpreadsheetPicker(props: {
   return (
     <ResourcePicker
       id={props.id}
+      disabled={props.disabled}
+      copy={props.copy}
       items={props.spreadsheets.map((sheet) => ({
         id: sheet.id,
         name: sheet.name,
@@ -748,9 +780,9 @@ function SpreadsheetPicker(props: {
       search={props.search}
       selectedId={props.selectedId}
       selectedLabel={props.selectedLabel}
-      searchPlaceholder="Search spreadsheets..."
-      listLabel="Spreadsheets"
-      emptyMessage="No spreadsheets found. Try another search or paste a Sheet URL manually."
+      searchPlaceholder={props.copy.search}
+      listLabel={props.copy.spreadsheets}
+      emptyMessage={props.copy.empty}
       onOpenChange={props.onOpenChange}
       onSearchChange={props.onSearchChange}
       onSelect={(item) => {
@@ -764,6 +796,7 @@ function SpreadsheetPicker(props: {
 }
 
 function ResourcePicker(props: {
+  copy: GoogleSheetsCopy;
   id: string;
   items: ResourceItem[];
   isLoading: boolean;
@@ -863,7 +896,7 @@ function ResourcePicker(props: {
               className="max-h-64 overflow-y-auto"
             >
               {props.isLoading && props.items.length === 0 ? (
-                <p className="px-3 py-4 text-sm text-muted-foreground">Loading…</p>
+                <p className="px-3 py-4 text-sm text-muted-foreground">{props.copy.loading}</p>
               ) : null}
               {!props.isLoading && props.items.length === 0 ? (
                 <p className="px-3 py-4 text-sm text-muted-foreground">{props.emptyMessage}</p>
@@ -886,7 +919,7 @@ function ResourcePicker(props: {
             {props.hasMore ? (
               <div className="border-t border-border p-2">
                 <Button type="button" variant="outline" className="w-full" onClick={props.onLoadMore}>
-                  Load more
+                  {props.copy.loadMore}
                 </Button>
               </div>
             ) : null}
@@ -902,13 +935,13 @@ function ResourcePicker(props: {
   );
 }
 
-function PreviewTable({ preview }: { preview: ClevrSyncPreview }) {
+function PreviewTable({ preview, copy }: { preview: ClevrSyncPreview; copy: GoogleSheetsCopy }) {
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-3">
-        <PreviewMetric label="Worksheet" value={preview.activeWorksheet || "None"} />
-        <PreviewMetric label="Rows" value={preview.rowCount.toLocaleString()} />
-        <PreviewMetric label="Columns" value={preview.columnCount.toLocaleString()} />
+        <PreviewMetric label={copy.worksheet} value={preview.activeWorksheet || "—"} />
+        <PreviewMetric label={copy.rows} value={preview.rowCount.toLocaleString()} />
+        <PreviewMetric label={copy.columns} value={preview.columnCount.toLocaleString()} />
       </div>
 
       <div className="overflow-hidden rounded-md border border-border">

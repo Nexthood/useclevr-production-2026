@@ -87,7 +87,7 @@ export function getGoogleSheetsScopes() {
 }
 
 export function requiresSpreadsheetListingScope(scope?: string | null) {
-  return !scope?.includes(GOOGLE_DRIVE_METADATA_SCOPE);
+  return !scope?.split(/\s+/).includes(GOOGLE_DRIVE_METADATA_SCOPE);
 }
 
 export function buildGoogleSheetsAuthorizationUrl(input: { state: string; redirectUri: string }) {
@@ -110,6 +110,7 @@ export async function exchangeGoogleSheetsCode(input: {
 }): Promise<GoogleSheetsTokenSet> {
   const response = await fetch(GOOGLE_TOKEN_URL, {
     method: "POST",
+    signal: AbortSignal.timeout(8_000),
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       code: input.code,
@@ -128,6 +129,7 @@ export async function refreshGoogleSheetsAccessToken(
 ): Promise<GoogleSheetsTokenSet> {
   const response = await fetch(GOOGLE_TOKEN_URL, {
     method: "POST",
+    signal: AbortSignal.timeout(8_000),
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       refresh_token: refreshToken,
@@ -147,13 +149,11 @@ export async function getGoogleSpreadsheetSource(input: {
 }): Promise<GoogleSheetsSource> {
   const spreadsheet = await fetchGoogleSpreadsheet(input.accessToken, input.spreadsheetId);
   const worksheets = mapGoogleWorksheets(spreadsheet);
-  const selectedWorksheet =
-    input.worksheetName && worksheets.some((sheet) => sheet.title === input.worksheetName)
-      ? input.worksheetName
-      : worksheets[0]?.title;
-
+  const selectedWorksheet = input.worksheetName
+    ? worksheets.find((sheet) => sheet.title === input.worksheetName)?.title
+    : worksheets[0]?.title;
   if (!selectedWorksheet) {
-    throw new Error("Google Sheet contains no worksheets.");
+    throw new GoogleSheetsProviderError("worksheet_not_found", "Choose an available worksheet.", 422);
   }
 
   return {
@@ -204,6 +204,19 @@ export function buildGoogleDriveListUrl(input: {
   return url;
 }
 
+export async function getGoogleDriveAccountId(accessToken: string) {
+  const url = new URL("https://www.googleapis.com/drive/v3/about");
+  url.searchParams.set("fields", "user(permissionId)");
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(8_000),
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  const result = await readGoogleResponse<{ user?: { permissionId?: string } }>(
+    response, "Unable to verify the Google account.",
+  );
+  return result.user?.permissionId;
+}
+
 export async function listGoogleSpreadsheets(input: {
   accessToken: string;
   search?: string | null;
@@ -212,6 +225,7 @@ export async function listGoogleSpreadsheets(input: {
 }): Promise<{ spreadsheets: GoogleSpreadsheetSummary[]; nextPageToken: string | null }> {
   const url = buildGoogleDriveListUrl(input);
   const response = await fetch(url, {
+    signal: AbortSignal.timeout(15_000),
     headers: { Authorization: `Bearer ${input.accessToken}` },
   });
   const payload = await readGoogleResponse<GoogleDriveListResponse>(
@@ -292,7 +306,7 @@ export function parseGoogleSpreadsheetId(value: string) {
   const match = trimmed.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
   if (match?.[1]) return match[1];
   if (/^[a-zA-Z0-9-_]{20,}$/.test(trimmed)) return trimmed;
-  throw new Error("Enter a valid Google Sheets URL or spreadsheet ID.");
+  throw new GoogleSheetsProviderError("invalid_spreadsheet", "Enter a valid Google Sheets URL or spreadsheet ID.", 400);
 }
 
 async function fetchGoogleSpreadsheet(
@@ -307,6 +321,7 @@ async function fetchGoogleSpreadsheet(
   );
 
   const response = await fetch(url, {
+    signal: AbortSignal.timeout(15_000),
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   return readGoogleResponse<GoogleSpreadsheet>(response, "Unable to access this Google Sheet.");
@@ -345,6 +360,7 @@ async function fetchGoogleSheetValues(
   url.searchParams.set("dateTimeRenderOption", "FORMATTED_STRING");
 
   const response = await fetch(url, {
+    signal: AbortSignal.timeout(15_000),
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   const payload = await readGoogleResponse<GoogleValuesResponse>(
@@ -355,22 +371,34 @@ async function fetchGoogleSheetValues(
 }
 
 async function readGoogleResponse<T>(response: Response, fallbackMessage: string): Promise<T> {
-  const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const status = response.status === 401 ? "reconnect_required" : "error";
-    const message =
-      typeof payload?.error?.message === "string" ? payload.error.message : fallbackMessage;
-    throw new GoogleSheetsProviderError(status, message);
+    if (response.status === 401) throw new GoogleSheetsProviderError("google_token_rejected", fallbackMessage, 401);
+    if (response.status === 403) {
+      const payload = await response.json().catch(() => null);
+      const details: Array<{ reason?: string }> = payload?.error?.details ?? [];
+      const errors: Array<{ reason?: string }> = payload?.error?.errors ?? [];
+      if (response.headers.get("www-authenticate")?.includes("insufficient_scope")
+        || details.some((detail) => detail.reason === "ACCESS_TOKEN_SCOPE_INSUFFICIENT")
+        || errors.some((error) => error.reason === "insufficientPermissions")) {
+        throw new GoogleSheetsProviderError("google_scope_required", fallbackMessage, 403);
+      }
+    }
+    if (response.status === 429 || response.status >= 500) {
+      throw new GoogleSheetsProviderError("google_temporary_error", fallbackMessage, 503);
+    }
+    throw new GoogleSheetsProviderError("google_request_failed", fallbackMessage, 422);
   }
-  return payload as T;
+  return response.json() as Promise<T>;
 }
 
 async function readTokenResponse(response: Response): Promise<GoogleSheetsTokenSet> {
   const payload = (await response.json().catch(() => ({}))) as GoogleTokenResponse;
   if (!response.ok || !payload.access_token) {
+    if (payload.error === "invalid_grant") {
+      throw new GoogleSheetsProviderError("reconnect_required", "Reconnect Google Sheets.", 401);
+    }
     throw new GoogleSheetsProviderError(
-      "reconnect_required",
-      "Google Sheets authorization failed.",
+      "google_temporary_error", "Google Sheets authorization is temporarily unavailable.", 503,
     );
   }
   return {
@@ -391,11 +419,9 @@ function requiredEnv(name: string) {
 }
 
 export class GoogleSheetsProviderError extends Error {
-  readonly connectorStatus: "error" | "reconnect_required";
-
-  constructor(connectorStatus: "error" | "reconnect_required", message: string) {
+  constructor(readonly code: string, message: string, readonly status: number) {
     super(message);
     this.name = "GoogleSheetsProviderError";
-    this.connectorStatus = connectorStatus;
+
   }
 }
