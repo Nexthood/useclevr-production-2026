@@ -23,6 +23,8 @@ moving work between states.
 
 ## Label: workflow
 
+- T-1126. Promote a verified TEST revision through one protected beta-to-main release workflow and publish each production revision once. (labels: workflow, deployment, testing)
+
 
 - T-1105. Implement versioned partner agreements, provider-backed sequential signatures, private execution evidence, audited contract administration and mandatory executed-agreement activation gates; keep production signing disabled until owner legal and provider approval. (labels: workflow, security, testing, docs)
 

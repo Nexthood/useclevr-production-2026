@@ -29,7 +29,19 @@ source branches.
 
 Use TEST → COMMIT → PUSH → GITHUB ACTIONS → RAILWAY → VERIFY for the existing test service. Local Railway CLI authentication is optional and must not block the GitHub-connected deployment path. A push to `beta` runs source/integration validation and `beta-maintenance.yml`; that workflow builds, smoke-tests and publishes `dist-test` with the automatically issued `GITHUB_TOKEN` and `contents: write`. No custom Railway deployment secret is required. Empty repository/environment secret lists do not mean the automatic Actions token is missing.
 
-The beta publisher defaults to test-only publication. Its beta-to-main promotion job requires an explicit manual dispatch with `promote_to_production=true`; a normal beta push does not create/merge a release PR or dispatch production. Check for an existing beta-to-main PR before a test push because its separate PR automation can promote a ready release PR.
+After authenticated TEST verification, run **Publish Dist-Test from Beta** on `beta` with
+`confirm=yes`, `promote_to_production=true`, `verified_beta_sha` and `verified_dist_test_sha`. Enter
+the full source and artifact SHAs from TEST verification. The promotion job checks TEST health and
+its source revision, reads the artifact source marker, and reuses the exact beta-to-main PR. The job
+requires the successful source check on that SHA and passes GitHub's required PR checks before
+merging the verified head. GitHub may ask a repository member to approve PR workflows created by
+`GITHUB_TOKEN`. Use the PR checks and the promotion log to resolve missing, pending, failed or
+cancelled checks.
+
+The promotion job runs once at a time and publishes through the main workflow after merge. The main
+publisher records the source and artifact identifiers on the generated production commit and skips
+an existing publication with the same identifiers. Rerun a failed production publication from its
+Actions run while its source revision remains the current main candidate.
 
 The beta publisher adds a non-secret contract validation marker with the source revision and TEST service UUID. Predeploy and startup require that exact service and a valid source revision. Railway environment IDs and database-isolation evidence are not deployment gates. Older markers may include environment metadata; the runtime ignores that metadata.
 
@@ -55,29 +67,15 @@ Railway starts the candidate. A database owner reviews release prerequisites for
 this structural contract. App-only startup skips Payload initialization seeding. Ordinary releases
 use the migration transaction.
 
-For PR #454, the release owner follows this sequence.
-
-1. Approve the separate app-only implementation PR and merge it into `beta`. Keep #454 in draft.
-   Verify that #454 includes only the approved form fix and its app-only release prerequisite. Wait
-   for required checks and scheduled beta publications to settle.
-2. Run **Publish Dist-Test from Beta** on `beta` with `confirm=yes`, `app_only=true` and
-   `promote_to_production=false`. Record the full `dist-test` commit and source tree. Verify the
-   successful read-only predeploy and the app-only source revision from `/api/health` on Railway
-   TEST. Verify both anonymous forms and their default categories. Submit test applications only
-   after the operator verifies isolated TEST database and mail delivery. Confirm receipt and storage
-   for both test applications before approving production.
-3. Record production authorization for that exact TEST deployment and confirm that the candidate
-   tree is compatible with the intended production schema. Set the GitHub repository Actions
-   variable `RAILWAY_APP_ONLY_DIST_TEST_COMMIT` to the full verified `dist-test` commit. Keep
-   `beta` and `dist-test` fixed during promotion. Mark #454 ready only after the pin is in place.
-   The production workflow checks the pinned artifact and source tree, strips the TEST service
-   policy marker and publishes the same app artifact. The existing Railway predeploy checks the
-   production schema before startup. A failed gate leaves the current production deployment active.
-4. Verify the new Railway deployment commit and the `x-useclevr-app-only-source-revision` response
-   header. From the public landing page, click through both anonymous application routes and
-   verify HTTP 200, editable fields and the expected category. Leave the production forms
-   unsubmitted. Clear the Actions variable after the authorized release completes and all its
-   production publication runs settle.
+1. Publish `beta` with `confirm=yes` and `app_only=true`. Record the full `dist-test` commit and
+   source SHA. Verify the read-only predeploy and source revision on TEST, and exercise the release
+   features with authorized TEST accounts.
+2. Set `RAILWAY_APP_ONLY_DIST_TEST_COMMIT` to the verified `dist-test` commit. Dispatch the promotion
+   with the verified SHAs and `app_only=false`. The production publisher checks the source tree,
+   strips the TEST service policy marker and publishes the approved app-only bundle. Railway
+   predeploy checks the production schema before startup.
+3. Verify the Railway deployment commit and the `x-useclevr-app-only-source-revision` response header.
+   Clear the Actions variable when the authorized publication completes.
 
 ## Railway Settings
 

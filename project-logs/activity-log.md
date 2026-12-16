@@ -1,3 +1,7 @@
+## 2026-12-16 — Protected beta release promotion (T-1126)
+
+- Replace competing beta merge automation with one verified TEST promotion and record production publication provenance.
+
 ## 2026-12-16 — ClevrSync Google Sheets authorization and sync (T-1124)
 
 - Restore ClevrSync Google Sheets authorization and dataset sync. Validate refresh, reconnect, user isolation, and failed-sync rollback against disposable PostgreSQL. Pass the full repository regression suite and cover chunked Auth.js sessions at the ClevrSync proxy gate.

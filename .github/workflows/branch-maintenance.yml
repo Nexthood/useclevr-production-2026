@@ -10,6 +10,15 @@ on:
       - "AGENTS.md"
       - "CHANGELOG.md"
   workflow_dispatch:
+    inputs:
+      expected_main_sha:
+        description: "Exact main merge SHA to publish"
+        type: string
+        required: false
+      expected_artifact:
+        description: "Approved app-only artifact SHA or standard"
+        type: string
+        required: false
 
 permissions:
   contents: write
@@ -22,7 +31,7 @@ env:
 
 concurrency:
   group: branch-maintenance
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   publish-dist:
@@ -45,21 +54,53 @@ jobs:
           --health-retries 5
 
     steps:
-      - name: Guard main branch only
+      - name: Guard exact main revision and check existing publication
+        id: publication
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXPECTED_MAIN_SHA: ${{ inputs.expected_main_sha }}
+          EXPECTED_ARTIFACT: ${{ inputs.expected_artifact }}
+          APPROVED_TEST_COMMIT: ${{ vars.RAILWAY_APP_ONLY_DIST_TEST_COMMIT }}
         run: |
-          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
             echo "Dist publish is only allowed from main."
             exit 1
           fi
+          if [ -n "$EXPECTED_MAIN_SHA" ] && [ "$EXPECTED_MAIN_SHA" != "$GITHUB_SHA" ]; then
+            echo "The dispatch resolved to a different main revision."
+            exit 1
+          fi
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" != "$GITHUB_SHA" ]; then
+            echo "main advanced before this publication. Review the current release."
+            exit 1
+          fi
+
+          current_dist="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/dist" --jq .object.sha)"
+          message="$(gh api "repos/$GITHUB_REPOSITORY/git/commits/$current_dist" --jq .message)"
+          artifact="${APPROVED_TEST_COMMIT:-standard}"
+          if [ -n "$EXPECTED_ARTIFACT" ] && [ "$EXPECTED_ARTIFACT" != "$artifact" ]; then
+            echo "The configured production artifact differs from the authorized dispatch."
+            exit 1
+          fi
+          if grep -Fqx "UseClevr-Source: $GITHUB_SHA" <<< "$message" &&
+             grep -Fqx "UseClevr-Test-Artifact: $artifact" <<< "$message"; then
+            echo "Production artifact $current_dist already publishes $GITHUB_SHA ($artifact)."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+          echo "dist_head=$current_dist" >> "$GITHUB_OUTPUT"
 
       - name: Checkout main source for build
+        if: steps.publication.outputs.publish == 'true'
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: main
+          ref: ${{ github.sha }}
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 1
 
       - name: Enable corepack and install pnpm
+        if: steps.publication.outputs.publish == 'true'
         shell: bash
         run: |
           corepack enable
@@ -67,22 +108,24 @@ jobs:
           pnpm --version
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: steps.publication.outputs.publish == 'true'
         with:
           node-version: 26.x
           cache: "pnpm"
 
       - name: Install dependencies
+        if: steps.publication.outputs.publish == 'true'
         shell: bash
         run: pnpm install --frozen-lockfile
 
       - name: Build production artifacts
-        if: vars.RAILWAY_APP_ONLY_DIST_TEST_COMMIT == ''
+        if: steps.publication.outputs.publish == 'true' && vars.RAILWAY_APP_ONLY_DIST_TEST_COMMIT == ''
         run: pnpm prod:build
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
 
       - name: Reuse the approved app-only TEST artifact
-        if: vars.RAILWAY_APP_ONLY_DIST_TEST_COMMIT != ''
+        if: steps.publication.outputs.publish == 'true' && vars.RAILWAY_APP_ONLY_DIST_TEST_COMMIT != ''
         env:
           APPROVED_TEST_COMMIT: ${{ vars.RAILWAY_APP_ONLY_DIST_TEST_COMMIT }}
         run: |
@@ -100,7 +143,7 @@ jobs:
           rm dist/data-config/partner-contract-test-deploy.json
 
       - name: Smoke test generated server
-        if: vars.RAILWAY_APP_ONLY_DIST_TEST_COMMIT == ''
+        if: steps.publication.outputs.publish == 'true' && vars.RAILWAY_APP_ONLY_DIST_TEST_COMMIT == ''
         working-directory: dist
         run: |
           PORT=8090 node -r ./scripts/runtime/load-env.cjs ./scripts/runtime/start-dist.cjs > /tmp/useclevr-dist-smoke.log 2>&1 &
@@ -132,6 +175,7 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
 
       - name: Prepare dist commit title from PR
+        if: steps.publication.outputs.publish == 'true'
         id: dist-title
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         with:
@@ -143,6 +187,7 @@ jobs:
             core.setOutput('title', `Main: ${title}`);
 
       - name: Stage deploy files in temporary directory
+        if: steps.publication.outputs.publish == 'true'
         run: |
           STAGING=$(mktemp -d)
           echo "STAGING=$STAGING" >> "$GITHUB_ENV"
@@ -169,8 +214,11 @@ jobs:
           fi
 
       - name: Publish to dist branch from staging
+        if: steps.publication.outputs.publish == 'true'
         env:
           APPROVED_TEST_COMMIT: ${{ vars.RAILWAY_APP_ONLY_DIST_TEST_COMMIT }}
+          DIST_HEAD: ${{ steps.publication.outputs.dist_head }}
+          DIST_TITLE: ${{ steps.dist-title.outputs.title }}
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
@@ -206,9 +254,14 @@ jobs:
               exit 1
             }
           fi
-          git commit -m "${{ steps.dist-title.outputs.title }}"
-          git push origin new-dist:dist --force
+          git commit -m "$DIST_TITLE" -m "UseClevr-Source: $GITHUB_SHA
+          UseClevr-Test-Artifact: ${APPROVED_TEST_COMMIT:-standard}"
+          if [ "$(git ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]; then
+            echo "main advanced during the build. Review the current release."
+            exit 1
+          fi
+          git push --force-with-lease="refs/heads/dist:$DIST_HEAD" origin new-dist:dist
 
       - name: Clean up staging
-        if: always()
+        if: always() && steps.publication.outputs.publish == 'true'
         run: rm -rf "$STAGING"

@@ -4,12 +4,6 @@
     "Validate source and production build / validate"
   ],
   "workflows": {
-    "auto-merge.yml": {
-      "workflowName": "Auto-merge PRs from beta to main",
-      "checkRuns": [
-        "Auto-merge PR from beta to main"
-      ]
-    },
     "beta-maintenance.yml": {
       "workflowName": "Publish Dist-Test from Beta",
       "checkRuns": [
