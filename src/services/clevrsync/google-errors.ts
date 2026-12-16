@@ -5,12 +5,7 @@ import { NextResponse } from "next/server";
 import { clevrSyncAccessErrorPayload } from "./access";
 import { GoogleSheetsProviderError } from "./connectors/google-sheets";
 
-export function clevrSyncSessionExpired() {
-  return NextResponse.json(
-    { code: "session_expired", error: "Sign in to UseClevr to continue." },
-    { status: 401 },
-  );
-}
+export { clevrSyncSessionExpired } from "./session-response";
 
 export function clevrSyncGoogleError(error: unknown) {
   const accessError = clevrSyncAccessErrorPayload(error);

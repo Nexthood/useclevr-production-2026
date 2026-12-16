@@ -1,6 +1,6 @@
 ## 2026-12-16 — ClevrSync Google Sheets authorization and sync (T-1124)
 
-- UseClevr session validation and Google authorization return distinct error codes. Preview and worksheet discovery read connector metadata without replacing the existing link.
+- UseClevr session validation and Google authorization return distinct error codes. The proxy recognizes Auth.js session cookie chunks on ClevrSync routes and returns the session-expiry code for anonymous API requests. Preview and worksheet discovery read connector metadata without replacing the existing link.
 - Store refreshed Google credentials with the connector's encrypted PostgreSQL grant. Renew once across concurrent requests, preserve refresh tokens when Google omits them, and retry one rejected Google request.
 - Reauthorize the existing connector and keep its worksheet and dataset. Serialize syncs per connector and replace dataset rows atomically. Recover legacy dataset links from completed runs.
 - The disposable PostgreSQL integration test uses synthetic Google responses to cover selection, manual URLs, reconnect, session expiry, role and owner isolation, token reuse in a fresh process, parallel requests and dataset rollback. The full repository regression suite passes.

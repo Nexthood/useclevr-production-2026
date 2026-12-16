@@ -10,6 +10,7 @@ import {
   resolveClevrSyncBrowserOrigin,
   resolveClevrSyncGoogleRedirectUri,
 } from "@/services/clevrsync/oauth-redirect";
+import { clevrSyncSignIn } from "@/services/clevrsync/session-response";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export async function GET(request: NextRequest) {
   const browserOrigin = resolveClevrSyncBrowserOrigin(request.nextUrl.origin);
   const session = await auth();
   if (!session?.user?.id) {
-    return NextResponse.redirect(new URL("/login?callbackUrl=/app/settings/data-connections", browserOrigin));
+    return clevrSyncSignIn(browserOrigin);
   }
 
   try {

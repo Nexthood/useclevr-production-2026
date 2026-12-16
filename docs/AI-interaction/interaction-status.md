@@ -1,6 +1,6 @@
 ## 2026-12-16 — ClevrSync Google Sheets authorization and sync (T-1124)
 
-- ClevrSync refreshes encrypted Google credentials across app processes and uses separate API responses for UseClevr session expiry, Google reconnect and temporary provider errors.
+- ClevrSync refreshes encrypted Google credentials across app processes and uses separate API responses for UseClevr session expiry, Google reconnect and temporary provider errors. The proxy passes chunked Auth.js sessions to the ClevrSync handlers for validation.
 - The UI displays one localized Google Sheets connection state. Reconnect keeps the worksheet and dataset linked.
 - The PostgreSQL integration suite uses synthetic Google responses and passes alongside the full repository regression suite. T-1125 tracks live TEST synchronization and Google OAuth configuration verification before production promotion.
 
