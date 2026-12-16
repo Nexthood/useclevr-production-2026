@@ -19,7 +19,7 @@ assert.equal(
 assert.deepEqual(workflow.on.push.branches, ["beta"]);
 assert.equal(
   workflow.jobs["publish-dist-test"].steps.find((s) => s.name === "Checkout source").with.ref,
-  "beta",
+  "${{ github.sha }}",
 );
 const stage = workflow.jobs["publish-dist-test"].steps.find(
   (s) => s.name === "Stage generated output",

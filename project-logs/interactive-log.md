@@ -1,3 +1,10 @@
+## 2026-12-16 — Protected beta release promotion (T-1126)
+
+- The failed PR job requests an unsupported merge field and hides CLI errors. PR #457 merges in a competing path while the poller continues after GitHub reports UNKNOWN for the merged PR.
+- Promote a pinned, operator-verified TEST source and artifact through one workflow. Read required check outcomes, use GitHub’s protected exact-head merge, and serialize and deduplicate production publication.
+- PR #457 and its production publication complete before this repair. Authenticated Google Sheets verification and live Railway and Google Cloud access remain release prerequisites.
+- Apply AGENTS.md, .kilo/agent/changelog.md, ai-chat-behavior.config.ts, gemini-behavior.config.ts and the post-interaction memory prompt.
+
 ## 2026-12-16 — ClevrSync Google Sheets authorization and sync (T-1124)
 
 - UseClevr session validation and Google authorization return distinct error codes. The proxy recognizes Auth.js session cookie chunks on ClevrSync routes and returns the session-expiry code for anonymous API requests. Preview and worksheet discovery read connector metadata without replacing the existing link.

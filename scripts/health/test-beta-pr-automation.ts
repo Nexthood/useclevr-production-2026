@@ -1,123 +1,156 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
-const workflowsDir = ".github/workflows";
+import {
+  checkPromotionInputs,
+  classifyRequiredChecks,
+  classifySourceCheck,
+  existingPublication,
+  promote,
+  requiredSourceCheck,
+  selectPromotionPr,
+} from "../server/railway/promote-beta.mjs";
 
-function readWorkflow(fileName: string) {
-  return readFileSync(`${workflowsDir}/${fileName}`, "utf8");
+const head = "a".repeat(40);
+const artifact = "b".repeat(40);
+const env = {
+  GITHUB_REF: "refs/heads/beta",
+  GITHUB_SHA: head,
+  VERIFIED_BETA_SHA: head,
+  VERIFIED_DIST_TEST_SHA: artifact,
+  CONFIRM: "yes",
+};
+assert.doesNotThrow(() => checkPromotionInputs(env));
+for (const options of [
+  { GITHUB_REF: "refs/heads/main" },
+  { VERIFIED_BETA_SHA: artifact },
+  { VERIFIED_DIST_TEST_SHA: "" },
+  { CONFIRM: "no" },
+  { APP_ONLY: "true" },
+  { APPROVED_APP_ONLY_ARTIFACT: head },
+]) assert.throws(() => checkPromotionInputs({ ...env, ...options }));
+
+const source = { name: requiredSourceCheck, head_sha: head, app: { id: 15368 }, id: 1 };
+assert.equal(classifySourceCheck([], head).state, "missing");
+assert.equal(classifySourceCheck([{ ...source, head_sha: artifact }], head).state, "missing");
+assert.equal(classifySourceCheck([{ ...source, app: { id: 2 } }], head).state, "missing");
+assert.equal(classifySourceCheck([{ ...source, status: "in_progress" }], head).state, "pending");
+for (const [conclusion, expected] of [["success", "successful"], ["cancelled", "cancelled"], ["failure", "failed"]]) {
+  assert.equal(classifySourceCheck([{ ...source, status: "completed", conclusion }], head).state, expected);
+}
+assert.equal(classifySourceCheck([
+  { ...source, status: "completed", conclusion: "success" },
+  { ...source, id: 2, status: "queued" },
+], head).state, "pending");
+
+assert.equal(classifyRequiredChecks([]), "missing");
+for (const [bucket, state] of [["pass", "successful"], ["pending", "pending"], ["fail", "failed"], ["cancel", "cancelled"], ["skipping", "failed"]]) {
+  assert.equal(classifyRequiredChecks([{ name: requiredSourceCheck, bucket }]), state);
+}
+assert.equal(classifyRequiredChecks([
+  { name: requiredSourceCheck, bucket: "pass" }, { name: "extra required check", bucket: "pending" },
+]), "pending");
+
+const pr = { headRefName: "beta", baseRefName: "main", state: "OPEN", headRefOid: head };
+const merged = { ...pr, state: "MERGED" };
+assert.equal(selectPromotionPr([merged], head), merged);
+assert.equal(selectPromotionPr([merged, pr], head), pr);
+assert.equal(selectPromotionPr([merged, { ...pr, isCrossRepository: true }], artifact), undefined);
+assert.throws(() => selectPromotionPr([pr, pr], head));
+
+const running = { status: "in_progress", conclusion: null };
+const failed = { status: "completed", conclusion: "failure" };
+const published = { status: "completed", conclusion: "success" };
+assert.equal(existingPublication([]), undefined);
+assert.equal(existingPublication([failed]), failed);
+assert.equal(existingPublication([failed, running]), running);
+assert.equal(existingPublication([failed, published]), published);
+
+const betaPath = ".github/workflows/beta-maintenance.yml";
+const prodPath = ".github/workflows/branch-maintenance.yml";
+const beta = readFileSync(betaPath, "utf8");
+const prod = readFileSync(prodPath, "utf8");
+assert.match(beta, /push:\s*\n\s*branches:\s*\[beta\]/);
+assert.match(beta, /if: inputs\.promote_to_production != true/);
+assert.match(beta, /if: github\.event_name == 'workflow_dispatch' && inputs\.promote_to_production == true/);
+assert.match(beta, /cancel-in-progress: false/);
+assert.doesNotMatch(beta, /gh pr merge|--auto/);
+assert.equal(existsSync(".github/workflows/auto-merge.yml"), false);
+assert.match(prod, /Dist publish is only allowed from main/);
+assert.match(prod, /UseClevr-Source: \$GITHUB_SHA/);
+assert.match(prod, /UseClevr-Test-Artifact:/);
+assert.match(prod, /--force-with-lease=/);
+assert.match(prod, /--verify-promotion/);
+assert.match(prod, /push:\s*\n\s*branches:\s*\[main\]/);
+const promotion = readFileSync("scripts/server/railway/promote-beta.mjs", "utf8");
+assert.match(promotion, /"--merge", "--match-head-commit", head/);
+assert.doesNotMatch(promotion, /"--admin"|"--auto"|2>\/dev\/null/);
+assert.match(promotion, /status === "successful" && pr.mergeable === "MERGEABLE"/);
+
+async function testPromotionRecovery() {
+  const merge = "c".repeat(40);
+  let currentPr: Record<string, unknown> | undefined;
+  let creations = 0;
+  let merges = 0;
+  let dispatches = 0;
+
+  const response = (value: string | object) => ({
+    status: 0,
+    stdout: typeof value === "string" ? value : JSON.stringify(value),
+    stderr: "",
+  });
+  const commands = (args: string[]) => {
+    const [command, subcommand, target] = args;
+    if (command === "api") {
+      if (subcommand.includes("/commits/")) {
+        return response({ check_runs: [{ ...source, status: "completed", conclusion: "success" }] });
+      }
+      if (subcommand.includes("/contents/")) {
+        return response(Buffer.from(JSON.stringify({ sourceRevision: head })).toString("base64"));
+      }
+      if (subcommand.endsWith("/beta")) return response(head);
+      if (subcommand.endsWith("/dist-test")) return response(artifact);
+      if (subcommand.endsWith("/main")) return response(merge);
+    }
+    if (command === "pr" && subcommand === "list") return response(currentPr ? [currentPr] : []);
+    if (command === "pr" && subcommand === "create") {
+      creations++;
+      currentPr = { ...pr, number: 1, title: "PR: fixture", mergeable: "MERGEABLE", mergeStateStatus: "UNSTABLE" };
+      return response("https://github.com/example/repo/pull/1");
+    }
+    if (command === "pr" && subcommand === "view" && currentPr) return response(currentPr);
+    if (command === "pr" && subcommand === "edit" && currentPr) {
+      currentPr.title = args.at(-1);
+      return response("");
+    }
+    if (command === "pr" && subcommand === "checks") {
+      return response([{ name: requiredSourceCheck, bucket: "pass", state: "SUCCESS" }]);
+    }
+    if (command === "pr" && subcommand === "merge") {
+      assert.equal(target, "1");
+      assert.equal(args.at(-1), head);
+      merges++;
+      currentPr = { ...currentPr, state: "MERGED", mergeStateStatus: "UNKNOWN", mergeCommit: { oid: merge } };
+      return response("");
+    }
+    if (command === "run" && subcommand === "list") return response(dispatches ? [published] : []);
+    if (command === "workflow" && subcommand === "run") {
+      assert.ok(args.includes(`expected_main_sha=${merge}`));
+      assert.ok(args.includes("expected_artifact=standard"));
+      dispatches++;
+      return response("");
+    }
+    throw new Error(`Unexpected fixture command: ${args.slice(0, 3).join(" ")}`);
+  };
+  const request = async () => Response.json({ ok: true }, { headers: { "x-useclevr-test-revision": head } });
+  await promote({ ...env, GITHUB_REPOSITORY: "example/repo" }, { run: commands, request });
+  await promote({ ...env, GITHUB_REPOSITORY: "example/repo" }, { run: commands, request });
+  assert.deepEqual({ creations, merges, dispatches }, { creations: 1, merges: 1, dispatches: 1 });
 }
 
-function testBetaMaintenanceCreatesExactPr() {
-  const workflow = readWorkflow("beta-maintenance.yml");
-
-  assert.match(
-    workflow,
-    /push:\s*\n\s*branches:\s*\[beta\]/,
-    "beta-maintenance must trigger on beta pushes",
-  );
-
-  assert.match(workflow, /ensure-beta-pr:/, "beta-maintenance must define the ensure-beta-pr job");
-  assert.match(
-    workflow,
-    /ensure-beta-pr:\s*\n\s*name: Ensure beta to main pull request\s*\n\s*needs: publish-dist-test/,
-    "PR automation must run only after the dist-test publish succeeds",
-  );
-  assert.match(
-    workflow,
-    /ensure-beta-pr:[\s\S]*?permissions:\s*\n\s*contents: read\s*\n\s*pull-requests: write\s*\n\s*actions: write/,
-    "PR automation needs PR write and workflow dispatch, but must not gain code push rights",
-  );
-  assert.match(
-    workflow,
-    /Beta PR automation requires a beta branch push or a confirmed dispatch\./,
-    "PR automation must stay gated to beta pushes or confirmed dispatches",
-  );
-
-  assert.match(
-    workflow,
-    /gh pr list --repo "\$REPO" --base main --head beta --state open/,
-    "PR lookup must use the exact base and head",
-  );
-  assert.match(
-    workflow,
-    /select\(\.headRefName == "beta" and \.baseRefName == "main"\)/,
-    "PR lookup must re-validate both refs so unrelated open PRs can never match",
-  );
-  assert.match(
-    workflow,
-    /gh pr create --repo "\$REPO" --base main --head beta/,
-    "a missing beta -> main PR must be created automatically",
-  );
-  assert.match(
-    workflow,
-    /gh pr edit "\$pr_number" --repo "\$REPO" --body-file/,
-    "an existing beta -> main PR must be updated instead of duplicated",
-  );
-  assert.match(
-    workflow,
-    /gh workflow run branch-maintenance\.yml --ref main --repo "\$REPO"/,
-    "a merged PR must dispatch the production dist publish",
-  );
-  assert.match(
-    workflow,
-    /gh pr merge "\$PR_NUMBER" --repo "\$REPO" --merge/,
-    "automation must merge the exact beta -> main PR after checks pass",
-  );
-  assert.match(workflow, /\{1\.\.60\}/, "merge wait must tolerate a full validation run");
-  assert.match(
-    workflow,
-    /Timeout: required checks did not pass within 20 minutes/,
-    "unmergeable PRs must fail the workflow visibly instead of stalling",
-  );
-  assert.doesNotMatch(workflow, /--state all/, "PR lookup must target open PRs only");
-  assert.ok(!workflow.includes("#300"), "automation must never hardcode PR numbers");
-}
-
-function testAutoMergeOnlyMatchesBetaToMain() {
-  const workflow = readWorkflow("auto-merge.yml");
-
-  assert.match(
-    workflow,
-    /pull_request:\s*\n\s*branches:\s*\[main\]/,
-    "auto-merge must only watch PRs into main",
-  );
-  assert.match(
-    workflow,
-    /head\.ref == 'beta' &&\s*\n\s*github\.event\.pull_request\.base\.ref == 'main' &&\s*\n\s*github\.event\.pull_request\.draft == false/,
-    "auto-merge must require the exact beta -> main refs and a non-draft PR",
-  );
-  assert.match(workflow, /for i in \{1\.\.80\}/, "wait window must cover a full validation run");
-  assert.match(workflow, /attempt \$i\/80/, "wait window messages must match the loop bounds");
-  assert.match(
-    workflow,
-    /gh workflow run branch-maintenance\.yml --ref main/,
-    "auto-merge must dispatch the production dist publish after merging",
-  );
-  assert.ok(!workflow.includes("#300"), "auto-merge must not reference specific PR numbers");
-}
-
-function testProductionPublishStaysMainGated() {
-  const workflow = readWorkflow("branch-maintenance.yml");
-  assert.match(
-    workflow,
-    /Dist publish is only allowed from main/,
-    "production dist publish must stay main-only",
-  );
-  assert.match(
-    workflow,
-    /push:\s*\n\s*branches:\s*\[main\]/,
-    "production dist publish must trigger from main pushes",
-  );
-}
-
-async function main() {
-  testBetaMaintenanceCreatesExactPr();
-  testAutoMergeOnlyMatchesBetaToMain();
-  testProductionPublishStaysMainGated();
-  console.log("Beta to main PR automation regression tests passed.");
-}
-
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : error);
-  process.exit(1);
+testPromotionRecovery().then(() => {
+  console.log("Beta promotion diagnostics, approval, protected merge and recovery tests passed.");
+}).catch((error: unknown) => {
+  console.error(error);
+  process.exitCode = 1;
 });

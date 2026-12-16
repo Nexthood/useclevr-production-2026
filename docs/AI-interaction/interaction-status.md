@@ -1,3 +1,10 @@
+## 2026-12-16 — Protected beta release promotion (T-1126)
+
+- Run 49885992828 continues after PR #457 merges because the status query asks for an unsupported field. The promotion workflow reads supported PR fields, evaluates required checks, links the verified TEST revision, and uses an exact-head protected merge.
+- The production publisher records source and artifact identifiers, and skips an identical publication. Authenticated TEST verification remains a release prerequisite.
+
+## Previous Interaction
+
 ## 2026-12-16 — ClevrSync Google Sheets authorization and sync (T-1124)
 
 - ClevrSync refreshes encrypted Google credentials across app processes and uses separate API responses for UseClevr session expiry, Google reconnect and temporary provider errors. The proxy passes chunked Auth.js sessions to the ClevrSync handlers for validation.
