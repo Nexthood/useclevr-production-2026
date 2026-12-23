@@ -37,6 +37,7 @@ const emptyStats: ReferralStats = {
 }
 
 export default function ReferralCenter() {
+  const [unavailable, setUnavailable] = useState(false)
   const [copied, setCopied] = useState(false)
   const [summary, setSummary] = useState<ReferralSummary | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -50,7 +51,12 @@ export default function ReferralCenter() {
     try {
       const response = await fetch("/api/referral", { cache: "no-store" })
       if (response.status === 409) {
-        window.location.assign("/app/partners")
+        const conflict = await response.json().catch(() => null)
+        if (conflict?.dashboard === "/app/partners") {
+          window.location.assign("/app/partners")
+        } else {
+          setUnavailable(true)
+        }
         return
       }
       if (response.ok) {
@@ -90,6 +96,18 @@ export default function ReferralCenter() {
     } else {
       handleCopy()
     }
+  }
+
+  if (unavailable) {
+    return (
+      <DashboardSubpageLayout
+        title="Referral Center"
+        breadcrumbs={[{ label: "Dashboard", href: "/app" }, { label: "Referral" }]}
+        icon={Gift}
+      >
+        <p role="status" className="p-5">Personal referrals are unavailable for this account.</p>
+      </DashboardSubpageLayout>
+    )
   }
 
   const rightSidebar = (

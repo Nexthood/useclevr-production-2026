@@ -1,3 +1,7 @@
+## 2026-12-23 — Referral navigation (T-1127)
+
+- Limit the Referral Center redirect to an explicit active partner response. Keep existing referral eligibility and attribution rules. Regular-account TEST verification remains open.
+
 ## 2026-12-16 — Protected beta release promotion (T-1126)
 
 - Run 49885992828 continues after PR #457 merges because the status query asks for an unsupported field. The promotion workflow reads supported PR fields, evaluates required checks, links the verified TEST revision, and uses an exact-head protected merge.

@@ -51,6 +51,18 @@ async function withEnv<T>(values: Record<string, string | undefined>, run: () =>
 }
 
 const tests: TestCase[] = [
+  {
+    name: "Referral navigation requires an explicit active partner dashboard",
+    run() {
+      const sidebar = readProjectFile("src/components/layout/app-sidebar.tsx")
+      const page = readProjectFile("src/app/(auth)/app/referral/page.tsx")
+      const route = readProjectFile("src/app/api/referral/route.ts")
+      assert.match(sidebar, /name: "Referral", href: "\/app\/referral"/)
+      assert.match(sidebar, /name: "Partners", href: "\/app\/partners"/)
+      assert.match(route, /if \(partner\?\.status === "active"\) \{\s*return NextResponse\.json\(\{[^}]*dashboard: "\/app\/partners"/)
+      assert.match(page, /if \(conflict\?\.dashboard === "\/app\/partners"\) \{\s*window\.location\.assign\("\/app\/partners"\)/)
+    },
+  },
   // ── Authorization: no user-accessible referral mutation capability ────────
   {
     name: "user mutation endpoints are removed (no signup/paid/track routes)",

@@ -39,6 +39,8 @@
 
 ### Fixed
 
+- Keep customers in the Referral Center when a partner application is pending or rejected.
+
 - Refresh Google Sheets access automatically and show a single connection status with a reconnect action that keeps the worksheet and dataset linked.
 
 - Recognize active UseClevr sessions before prompting a user to sign in again for Google Sheets.

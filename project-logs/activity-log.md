@@ -1,3 +1,7 @@
+## 2026-12-23 — Referral navigation (T-1127)
+
+- Limit the Referral Center redirect to an explicit active partner response. Keep existing referral eligibility and attribution rules. Regular-account TEST verification remains open.
+
 ## 2026-12-16 — Protected beta release promotion (T-1126)
 
 - Replace competing beta merge automation with one verified TEST promotion and record production publication provenance.
