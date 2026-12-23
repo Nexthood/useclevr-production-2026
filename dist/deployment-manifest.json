@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "1167bdf0c36a1f0cdf0560d9a951e4a869fef3b1",
+  "sourceCommit": "dbccfd9a3351f84b46ef7b9df87b7b6404ef02ff",
   "sourceBranch": "beta",
-  "buildTimestamp": "2026-12-23T17:02:53.041Z",
+  "buildTimestamp": "2026-12-23T18:34:49.316Z",
   "nodeVersion": "v26.15.0",
   "healthcheckPath": "/api/health",
   "railwayRoot": "/dist",
