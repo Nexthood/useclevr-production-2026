@@ -16,6 +16,11 @@ import {
 import { initializeUserCredits } from "@/lib/billing/credit-engine"
 import { REFERRAL_REWARD_CONFIG } from "@/lib/referrals/referral-config"
 
+// An application alone does not enroll its owner in commercial attribution.
+export function canUsePersonalReferrals(partner: { status: string } | undefined) {
+  return !partner || partner.status === "pending" || partner.status === "rejected"
+}
+
 type ReferralTx = Parameters<Parameters<Database["transaction"]>[0]>[0]
 
 /**
@@ -208,11 +213,19 @@ export async function confirmReferralSignup(input: {
     const inserted = await db.transaction(async (tx) => {
       // One owner lock serializes partner enrollment with referral classification.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`referral-owner:${owner.ownerUserId}`},0))`)
-      const partner = await tx.query.partnerAccounts.findFirst({ where: eq(partnerAccounts.userId, owner.ownerUserId!) })
-      if (partner) {
-        await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`partner:${partner.id}`},0))`)
-        const currentPartner = await tx.query.partnerAccounts.findFirst({ where: eq(partnerAccounts.id, partner.id) })
-        if (currentPartner && ["terminated", "rejected", "suspended"].includes(currentPartner.status)) return []
+      const account = await tx.query.partnerAccounts.findFirst({
+        columns: { id: true },
+        where: eq(partnerAccounts.userId, owner.ownerUserId!),
+      })
+      let commercialPartnerId: string | undefined
+      if (account) {
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`partner:${account.id}`},0))`)
+        const partner = await tx.query.partnerAccounts.findFirst({
+          columns: { status: true },
+          where: eq(partnerAccounts.id, account.id),
+        })
+        if (partner?.status === "active") commercialPartnerId = account.id
+        else if (!canUsePersonalReferrals(partner)) return []
       }
       const rows = await tx
       .insert(referralAttributions)
@@ -225,12 +238,12 @@ export async function confirmReferralSignup(input: {
         referredEmail,
         status: "signed_up",
         signupConfirmedAt: new Date(),
-        signupRewardStatus: partner ? "none" : "pending",
+        signupRewardStatus: commercialPartnerId ? "none" : "pending",
       })
       .onConflictDoNothing({ target: referralAttributions.referredUserId })
       .returning()
-      if (partner && rows[0]) {
-        await tx.insert(partnerAttributions).values({ id: randomUUID(), referralId: rows[0].id, partnerId: partner.id, userId: input.referredUserId, signedUpAt: rows[0].signupConfirmedAt! })
+      if (commercialPartnerId && rows[0]) {
+        await tx.insert(partnerAttributions).values({ id: randomUUID(), referralId: rows[0].id, partnerId: commercialPartnerId, userId: input.referredUserId, signedUpAt: rows[0].signupConfirmedAt! })
       }
       return rows
     })

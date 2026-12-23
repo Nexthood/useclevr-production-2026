@@ -1,3 +1,7 @@
+## 2026-12-23 — Personal referral eligibility (T-1129)
+
+- The referral API in 890c877f resolves the owner link and canonical statistics. A pending partner record causes HTTP 409 in 1167bdf0. Use the same eligibility rule in the API and signup transaction. PostgreSQL fixtures cover regular users, Superadmin, active, suspended and terminated accounts. The regular-user TEST session is unavailable. Use isolated fixtures and leave customer data unchanged.
+
 ## 2026-12-23 — Referral Center navigation (T-1127)
 
 - TEST artifact 641cdefa maps to 7271b9ef. The mounted React page calls location.assign after a delayed 409 response naming the partner dashboard. A delayed 200 and a plain 409 stay on the page. Test all three outcomes and offer active partners an explicit link.

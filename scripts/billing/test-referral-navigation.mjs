@@ -9,7 +9,7 @@ const link = "https://example.invalid/signup?ref=example"
 const partnerPath = "/app/partners"
 
 for (const [name, status, body] of [
-  ["personal referral", 200, { referralLink: link, code: "example" }],
+  ["personal referral", 200, { referralLink: link, code: "example", stats: { clicks: 123, signups: 23, paidReferrals: 12, creditsEarned: 415 } }],
   ["active partner", 409, { dashboard: partnerPath }],
   ["unavailable referral", 409, { error: "Unavailable" }],
 ]) {
@@ -41,7 +41,18 @@ for (const [name, status, body] of [
     assert.equal(window.location.href, url)
     assert.equal(document.querySelector("h1")?.textContent, "Referral Center")
     assert.equal(Boolean(document.querySelector('a[href="/app/partners"]')), body.dashboard === partnerPath)
-    if (status === 200) assert.ok(document.body.textContent.includes(link))
-    else assert.match(document.body.textContent, /Personal referrals are unavailable/)
+    if (status === 200) {
+      assert.ok(document.body.textContent.includes(link))
+      for (const value of Object.values(body.stats)) {
+        assert.ok([...document.querySelectorAll("p")].some((p) => p.textContent === String(value)))
+      }
+      const write = t.mock.fn(async () => {})
+      t.mock.getter(globalThis, "navigator", () => ({ clipboard: { writeText: write } }))
+      const copy = [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === "Copy")
+      assert.ok(copy && !copy.disabled)
+      await act(async () => copy.click())
+      assert.deepEqual(write.mock.calls[0].arguments, [link])
+      assert.match(copy.textContent, /Copied!/)
+    } else assert.match(document.body.textContent, /Personal referrals are unavailable/)
   })
 }

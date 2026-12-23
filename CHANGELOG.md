@@ -39,6 +39,8 @@
 
 ### Fixed
 
+- Let customers with pending or rejected partner applications copy their personal referral links, track signups and earn referral rewards.
+
 - Keep the Referral Center open after account checks and let active partners choose when to open the Partner Program.
 
 - Refresh Google Sheets access automatically and show a single connection status with a reconnect action that keeps the worksheet and dataset linked.

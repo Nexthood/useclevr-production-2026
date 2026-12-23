@@ -1,3 +1,7 @@
+## 2026-12-23 — Personal referral eligibility (T-1129)
+
+- Restore personal referrals for pending and rejected applicants. Verify account-owned links, copy, statistics and reward classification with isolated fixtures.
+
 ## 2026-12-23 — Referral Center navigation (T-1127)
 
 - Keep Referral Center navigation under user control and test the delayed account response.

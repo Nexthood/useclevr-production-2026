@@ -774,6 +774,8 @@ Text rules for this file:
 
 ## Credit Rules & Referrals
 
+- Use personal referral codes, statistics and rewards for registered users with no partner record or a pending or rejected application. Classify new signups for active partners as commercial. Block new referrals during suspension and after termination. Keep existing attributions unchanged.
+
 - Keep the Referral Center open after the account check. Show an Open Partner Program link only when the referral API returns the active partner dashboard. Navigate only when the visitor selects the link.
 
 - Open referral links (`/signup?ref=<code>`) to logged-out visitors with no authentication requirement; the visit-tracking route is a public endpoint that only records the click, sets the httpOnly attribution cookie, and redirects to signup.

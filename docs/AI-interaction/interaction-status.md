@@ -1,3 +1,7 @@
+## 2026-12-23 — Personal referral eligibility (T-1129)
+
+- Test referral eligibility against isolated PostgreSQL records and a mounted copy action. Keep existing commercial attributions and the draft status of PR #459.
+
 ## 2026-12-23 — Referral Center navigation (T-1127)
 
 - Verify post-render navigation with a deferred referral response. Keep partner eligibility and referral tracking in the existing API. Keep PR #459 in draft.
