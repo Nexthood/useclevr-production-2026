@@ -27,7 +27,9 @@
   "lsp": {
     "eslint": {
       "command": [
-        "node_modules/.bin/vscode-eslint-language-server"
+        "node",
+        "./node_modules/@lsp-mux/vscode-eslint-lsp",
+        "--stdio"
       ],
       "extensions": [
         "js",

@@ -1,3 +1,7 @@
+## 2026-12-23 — Dependency audit (T-1128)
+
+- Keep PR #459 in draft until explicit production approval. The beta dependency fix follows referral commit 937e235d and passes the existing audit gate.
+
 ## 2026-12-23 — Referral navigation (T-1127)
 
 - Limit the Referral Center redirect to an explicit active partner response. Keep existing referral eligibility and attribution rules. Regular-account TEST verification remains open.

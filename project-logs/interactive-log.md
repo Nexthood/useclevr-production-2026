@@ -1,3 +1,7 @@
+## 2026-12-23 — Dependency audit (T-1128)
+
+- Use PapaParse 5.7.2 and es-toolkit 1.53.2. Replace the editor server bundle with the standalone ESLint server to remove the Markdown parser chain that requires domutils 3. The server initializes over stdio. The dependency audit reports zero critical, zero high, 18 moderate and two low advisories.
+
 ## 2026-12-23 — Referral navigation (T-1127)
 
 - Limit the Referral Center redirect to an explicit active partner response. Keep existing referral eligibility and attribution rules. Regular-account TEST verification remains open.

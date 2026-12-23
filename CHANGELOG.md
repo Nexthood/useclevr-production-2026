@@ -116,6 +116,8 @@
 
 ### Dev
 
+- Resolve four high security advisories affecting CSV parsing, shared utilities and editor tooling so the dependency audit passes.
+
 - Promote the verified TEST build through one release workflow with required-check diagnostics and one production publication per approved revision.
 
 - Promote an approved Railway test build through read-only database schema validation for app-only releases.
