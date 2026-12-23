@@ -118,7 +118,7 @@
     "test:accountancy-upload-entitlements": "node -r tsx/esm scripts/accountancy/test-accountancy-upload-entitlements.ts",
     "test:accountancy-ownership": "node -r tsx/esm scripts/accountancy/test-accountancy-ownership.ts",
     "test:retail-credit-integration": "node -r tsx/esm scripts/billing/test-retail-credit-integration.ts",
-    "test:referral-automation": "node -r tsx/esm scripts/billing/test-referral-automation.ts",
+    "test:referral-automation": "node -r tsx/esm scripts/billing/test-referral-automation.ts && node -r tsx/esm scripts/billing/test-referral-navigation.mjs",
     "test:dataset-source-history": "node -r tsx/esm scripts/analysis/test-dataset-source-history.ts",
     "test:risk-intelligence": "node -r tsx/esm scripts/risk-intelligence/test-risk-engine.ts",
     "test:risk-clevrsync-parity": "node -r ./scripts/runtime/load-env.cjs -r tsx/esm scripts/risk-intelligence/test-risk-clevrsync-parity.ts",

@@ -1,3 +1,7 @@
+## 2026-12-23 — Referral Center navigation (T-1127)
+
+- Keep Referral Center navigation under user control and test the delayed account response.
+
 ## 2026-12-23 — Dependency audit (T-1128)
 
 - Resolve all four high advisories on beta and keep PR #459 in draft for production approval.

@@ -1,3 +1,7 @@
+## 2026-12-23 — Referral Center navigation (T-1127)
+
+- Verify post-render navigation with a deferred referral response. Keep partner eligibility and referral tracking in the existing API. Keep PR #459 in draft.
+
 ## 2026-12-23 — Dependency audit (T-1128)
 
 - Keep PR #459 in draft until explicit production approval. The beta dependency fix follows referral commit 937e235d and passes the existing audit gate.

@@ -7,7 +7,7 @@ moving work between states.
 
 ## Label: stability
 
-- T-1127. Verify Referral Center navigation on TEST with a regular registered account. (labels: stability, dashboard, testing)
+- T-1127. Keep the Referral Center open after asynchronous account checks and verify with a regular TEST account. (labels: stability, dashboard, testing)
 
 - T-1113. Verify production recovery and native reseller prerequisites, provide a read-only native schema checker, and publish reviewed evidence with release blocked by unresolved security or hosted checks. (labels: stability, security, testing)
 

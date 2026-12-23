@@ -39,7 +39,7 @@
 
 ### Fixed
 
-- Keep customers in the Referral Center when a partner application is pending or rejected.
+- Keep the Referral Center open after account checks and let active partners choose when to open the Partner Program.
 
 - Refresh Google Sheets access automatically and show a single connection status with a reconnect action that keeps the worksheet and dataset linked.
 

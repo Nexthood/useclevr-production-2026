@@ -1,3 +1,7 @@
+## 2026-12-23 — Referral Center navigation (T-1127)
+
+- TEST artifact 641cdefa maps to 7271b9ef. The mounted React page calls location.assign after a delayed 409 response naming the partner dashboard. A delayed 200 and a plain 409 stay on the page. Test all three outcomes and offer active partners an explicit link.
+
 ## 2026-12-23 — Dependency audit (T-1128)
 
 - Use PapaParse 5.7.2 and es-toolkit 1.53.2. Replace the editor server bundle with the standalone ESLint server to remove the Markdown parser chain that requires domutils 3. The server initializes over stdio. The dependency audit reports zero critical, zero high, 18 moderate and two low advisories.
