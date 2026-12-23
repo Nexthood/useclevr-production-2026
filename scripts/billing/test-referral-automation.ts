@@ -51,6 +51,16 @@ async function withEnv<T>(values: Record<string, string | undefined>, run: () =>
 }
 
 const tests: TestCase[] = [
+  {
+    name: "Sidebar routes stay separate and only active partners receive a dashboard link",
+    run() {
+      const sidebar = readProjectFile("src/components/layout/app-sidebar.tsx")
+      const route = readProjectFile("src/app/api/referral/route.ts")
+      assert.match(sidebar, /name: "Referral", href: "\/app\/referral"/)
+      assert.match(sidebar, /name: "Partners", href: "\/app\/partners"/)
+      assert.match(route, /if \(partner\?\.status === "active"\) \{\s*return NextResponse\.json\(\{[^}]*dashboard: "\/app\/partners"/)
+    },
+  },
   // ── Authorization: no user-accessible referral mutation capability ────────
   {
     name: "user mutation endpoints are removed (no signup/paid/track routes)",

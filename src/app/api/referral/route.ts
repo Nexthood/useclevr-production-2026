@@ -1,5 +1,6 @@
 import { buildReferralLink, referralCookieName } from "@/lib/referrals/referral-store"
 import {
+  canUsePersonalReferrals,
   getOwnerReferralSummary,
   grantPendingReferralRewardsForOwner,
   referralAttributionCookieName,
@@ -31,8 +32,16 @@ export async function GET(request: NextRequest) {
   }
 
   const code = await getAccountReferralCode(userId, email)
-  const partner = await db.query.partnerAccounts.findFirst({ where: eq(partnerAccounts.userId, userId) })
-  if (partner) return NextResponse.json({ error: "Use your commercial partner dashboard.", dashboard: "/app/partners" }, { status: 409 })
+  const partner = await db.query.partnerAccounts.findFirst({
+    columns: { status: true },
+    where: eq(partnerAccounts.userId, userId),
+  })
+  if (partner?.status === "active") {
+    return NextResponse.json({ error: "Use your commercial partner dashboard.", dashboard: "/app/partners" }, { status: 409 })
+  }
+  if (!canUsePersonalReferrals(partner)) {
+    return NextResponse.json({ error: "Personal referrals are unavailable for this account." }, { status: 409 })
+  }
 
   // Retry any reward grant that failed transiently after a confirmed signup.
   await grantPendingReferralRewardsForOwner(userId)

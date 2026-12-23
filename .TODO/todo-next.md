@@ -7,6 +7,8 @@ moving work between states.
 
 ## Label: stability
 
+- T-1127. Keep the Referral Center open after asynchronous account checks and verify with a regular TEST account. (labels: stability, dashboard, testing)
+
 - T-1113. Verify production recovery and native reseller prerequisites, provide a read-only native schema checker, and publish reviewed evidence with release blocked by unresolved security or hosted checks. (labels: stability, security, testing)
 
 ## Label: mcp
@@ -22,6 +24,8 @@ moving work between states.
 - T-848. Document ChatGPT developer-mode setup for Payload MCP and remove dashboard MCP setup instructions. (labels: mcp, docs, deployment)
 
 ## Label: workflow
+
+- T-1126. Promote a verified TEST revision through one protected beta-to-main release workflow and publish each production revision once. (labels: workflow, deployment, testing)
 
 
 - T-1105. Implement versioned partner agreements, provider-backed sequential signatures, private execution evidence, audited contract administration and mandatory executed-agreement activation gates; keep production signing disabled until owner legal and provider approval. (labels: workflow, security, testing, docs)

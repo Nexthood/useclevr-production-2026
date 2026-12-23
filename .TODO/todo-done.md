@@ -14,6 +14,10 @@ moving work between states.
 
 ## Label: stability
 
+- T-1129. Restore personal links, statistics and referral attribution for pending and rejected applicants and verify with isolated accounts. (labels: stability, dashboard, testing; commit: worktree)
+
+- T-1128. Resolve four high advisories in CSV parsing, shared utilities and editor tooling. (labels: stability, security, testing; commit: worktree)
+
 - T-1111. Render dashboard loading screens on the server, contain idle database connection errors, verify protected and partner routes, and document production warning diagnosis for owner review. (labels: stability, security, testing; commit: ea30e53b)
 
 ## Label: deployment

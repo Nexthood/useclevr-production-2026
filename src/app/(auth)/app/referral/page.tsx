@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { debugLog } from "@/lib/utils/debug"
 import { Check, Copy, CreditCard, Gift, Loader2, MousePointer, QrCode, Share2, Sparkles, Users } from "lucide-react"
+import Link from "next/link"
 import { useEffect, useState } from "react"
 
 interface ReferralStats {
@@ -37,6 +38,7 @@ const emptyStats: ReferralStats = {
 }
 
 export default function ReferralCenter() {
+  const [conflict, setConflict] = useState<"partner" | "unavailable" | null>(null)
   const [copied, setCopied] = useState(false)
   const [summary, setSummary] = useState<ReferralSummary | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -50,7 +52,8 @@ export default function ReferralCenter() {
     try {
       const response = await fetch("/api/referral", { cache: "no-store" })
       if (response.status === 409) {
-        window.location.assign("/app/partners")
+        const details = await response.json().catch(() => null)
+        setConflict(details?.dashboard === "/app/partners" ? "partner" : "unavailable")
         return
       }
       if (response.ok) {
@@ -90,6 +93,25 @@ export default function ReferralCenter() {
     } else {
       handleCopy()
     }
+  }
+
+  if (conflict) {
+    return (
+      <DashboardSubpageLayout
+        title="Referral Center"
+        breadcrumbs={[{ label: "Dashboard", href: "/app" }, { label: "Referral" }]}
+        icon={Gift}
+      >
+        <div className="space-y-3 p-5">
+          <p role="status">Personal referrals are unavailable for this account.</p>
+          {conflict === "partner" && (
+            <Link href="/app/partners" prefetch={false} className="text-primary underline underline-offset-4">
+              Open Partner Program
+            </Link>
+          )}
+        </div>
+      </DashboardSubpageLayout>
+    )
   }
 
   const rightSidebar = (

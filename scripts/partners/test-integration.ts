@@ -2396,6 +2396,62 @@ async function main() {
       assert.ok(!Object.hasOwn(view.customers[0], "email"));
     },
   );
+  const { NextRequest } = await import("next/server");
+  const referral = await import("../../src/app/api/referral/route");
+  const { recordReferralClick } = await import("../../src/lib/referrals/referral-lifecycle");
+  const summary = () => referral.GET(new NextRequest("http://localhost/api/referral"));
+  for (const [role, status] of [
+    ["user", "pending"],
+    ["user", "rejected"],
+    ["superadmin", "pending"],
+    ["user", "active"],
+    ["user", "suspended"],
+    ["user", "terminated"],
+  ] as const) {
+    await check(`${role} personal referral eligibility for partner status ${status}`, async () => {
+      const userId = `personal-owner-${role}-${status}`;
+      const customer = `personal-customer-${role}-${status}`;
+      await db.insert(schema.users).values([userId, customer].map((id) => ({
+        id, email: `${id}@example.invalid`, emailVerified: new Date(),
+      })));
+      await db.insert(schema.profiles).values({
+        id: `profile-${userId}`, userId, email: `${userId}@example.invalid`, role,
+      });
+      setSession({ user: { id: userId, role } });
+      const first = await summary();
+      assert.equal(first.status, 200);
+      const original = await first.json();
+      assert.ok(original.code);
+      assert.equal(new URL(original.referralLink).searchParams.get("ref"), original.code);
+      await db.insert(schema.partnerAccounts).values({
+        id: userId, userId, status, code: original.code, name: userId,
+        country: "GB", agreement: "Fixture application",
+      });
+      const response = await summary();
+      if (status === "active" || status === "suspended" || status === "terminated") {
+        assert.equal(response.status, 409);
+        assert.equal((await response.json()).dashboard, status === "active" ? "/app/partners" : undefined);
+        return;
+      }
+      assert.equal(response.status, 200);
+      assert.equal((await response.json()).referralLink, original.referralLink);
+      if (role === "superadmin") return;
+      await recordReferralClick({ code: original.code });
+      const signup = await confirmReferralSignup({
+        referredUserId: customer, referredEmail: `${customer}@example.invalid`,
+        attributionCode: original.code,
+      });
+      assert.equal(signup.confirmed, true);
+      assert.equal(await db.query.partnerAttributions.findFirst({
+        where: eq(schema.partnerAttributions.userId, customer),
+      }), undefined);
+      const updated = await (await summary()).json();
+      assert.equal(updated.code, original.code);
+      assert.equal(updated.stats.clicks, 1);
+      assert.equal(updated.stats.signups, 1);
+      assert.equal(updated.stats.creditsEarned, updated.rewards.signupCredits);
+    });
+  }
   console.log(
     `${passed} PostgreSQL integration checks passed. All Stripe objects are local fixtures.`,
   );

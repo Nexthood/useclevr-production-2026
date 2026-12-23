@@ -1,3 +1,23 @@
+## 2026-12-23 — Personal referral eligibility (T-1129)
+
+- Restore personal referrals for pending and rejected applicants. Verify account-owned links, copy, statistics and reward classification with isolated fixtures.
+
+## 2026-12-23 — Referral Center navigation (T-1127)
+
+- Keep Referral Center navigation under user control and test the delayed account response.
+
+## 2026-12-23 — Dependency audit (T-1128)
+
+- Resolve all four high advisories on beta and keep PR #459 in draft for production approval.
+
+## 2026-12-23 — Referral navigation (T-1127)
+
+- Limit the Referral Center redirect to an explicit active partner response. Keep existing referral eligibility and attribution rules. Regular-account TEST verification remains open.
+
+## 2026-12-16 — Protected beta release promotion (T-1126)
+
+- Replace competing beta merge automation with one verified TEST promotion and record production publication provenance.
+
 ## 2026-12-16 — ClevrSync Google Sheets authorization and sync (T-1124)
 
 - Restore ClevrSync Google Sheets authorization and dataset sync. Validate refresh, reconnect, user isolation, and failed-sync rollback against disposable PostgreSQL. Pass the full repository regression suite and cover chunked Auth.js sessions at the ClevrSync proxy gate.

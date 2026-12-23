@@ -1,3 +1,26 @@
+## 2026-12-23 — Personal referral eligibility (T-1129)
+
+- Test referral eligibility against isolated PostgreSQL records and a mounted copy action. Keep existing commercial attributions and the draft status of PR #459.
+
+## 2026-12-23 — Referral Center navigation (T-1127)
+
+- Verify post-render navigation with a deferred referral response. Keep partner eligibility and referral tracking in the existing API. Keep PR #459 in draft.
+
+## 2026-12-23 — Dependency audit (T-1128)
+
+- Keep PR #459 in draft until explicit production approval. The beta dependency fix follows referral commit 937e235d and passes the existing audit gate.
+
+## 2026-12-23 — Referral navigation (T-1127)
+
+- Limit the Referral Center redirect to an explicit active partner response. Keep existing referral eligibility and attribution rules. Regular-account TEST verification remains open.
+
+## 2026-12-16 — Protected beta release promotion (T-1126)
+
+- Run 49885992828 continues after PR #457 merges because the status query asks for an unsupported field. The promotion workflow reads supported PR fields, evaluates required checks, links the verified TEST revision, and uses an exact-head protected merge.
+- The production publisher records source and artifact identifiers, and skips an identical publication. Authenticated TEST verification remains a release prerequisite.
+
+## Previous Interaction
+
 ## 2026-12-16 — ClevrSync Google Sheets authorization and sync (T-1124)
 
 - ClevrSync refreshes encrypted Google credentials across app processes and uses separate API responses for UseClevr session expiry, Google reconnect and temporary provider errors. The proxy passes chunked Auth.js sessions to the ClevrSync handlers for validation.

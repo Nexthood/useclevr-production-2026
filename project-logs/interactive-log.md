@@ -1,3 +1,27 @@
+## 2026-12-23 — Personal referral eligibility (T-1129)
+
+- The referral API in 890c877f resolves the owner link and canonical statistics. A pending partner record causes HTTP 409 in 1167bdf0. Use the same eligibility rule in the API and signup transaction. PostgreSQL fixtures cover regular users, Superadmin, active, suspended and terminated accounts. The regular-user TEST session is unavailable. Use isolated fixtures and leave customer data unchanged.
+
+## 2026-12-23 — Referral Center navigation (T-1127)
+
+- TEST artifact 641cdefa maps to 7271b9ef. The mounted React page calls location.assign after a delayed 409 response naming the partner dashboard. A delayed 200 and a plain 409 stay on the page. Test all three outcomes and offer active partners an explicit link.
+
+## 2026-12-23 — Dependency audit (T-1128)
+
+- Use PapaParse 5.7.2 and es-toolkit 1.53.2. Replace the editor server bundle with the standalone ESLint server to remove the Markdown parser chain that requires domutils 3. The server initializes over stdio. The dependency audit reports zero critical, zero high, 18 moderate and two low advisories.
+
+## 2026-12-23 — Referral navigation (T-1127)
+
+- Limit the Referral Center redirect to an explicit active partner response. Keep existing referral eligibility and attribution rules. Regular-account TEST verification remains open.
+- Seven simulated regular-session cases pass, including the original pending application redirect. All 28 referral automation tests pass with workspace dependencies. Signed-out TEST requests redirect to login. The operator checks signed-in navigation.
+
+## 2026-12-16 — Protected beta release promotion (T-1126)
+
+- The failed PR job requests an unsupported merge field and hides CLI errors. PR #457 merges in a competing path while the poller continues after GitHub reports UNKNOWN for the merged PR.
+- Promote a pinned, operator-verified TEST source and artifact through one workflow. Read required check outcomes, use GitHub’s protected exact-head merge, and serialize and deduplicate production publication.
+- PR #457 and its production publication complete before this repair. Authenticated Google Sheets verification and live Railway and Google Cloud access remain release prerequisites.
+- Apply AGENTS.md, .kilo/agent/changelog.md, ai-chat-behavior.config.ts, gemini-behavior.config.ts and the post-interaction memory prompt.
+
 ## 2026-12-16 — ClevrSync Google Sheets authorization and sync (T-1124)
 
 - UseClevr session validation and Google authorization return distinct error codes. The proxy recognizes Auth.js session cookie chunks on ClevrSync routes and returns the session-expiry code for anonymous API requests. Preview and worksheet discovery read connector metadata without replacing the existing link.

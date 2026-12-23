@@ -39,6 +39,10 @@
 
 ### Fixed
 
+- Let customers with pending or rejected partner applications copy their personal referral links, track signups and earn referral rewards.
+
+- Keep the Referral Center open after account checks and let active partners choose when to open the Partner Program.
+
 - Refresh Google Sheets access automatically and show a single connection status with a reconnect action that keeps the worksheet and dataset linked.
 
 - Recognize active UseClevr sessions before prompting a user to sign in again for Google Sheets.
@@ -113,6 +117,10 @@
 - Show Business at £360/month for the UK, $485/month for the US, and CA$680/month for Canada so Business checkout matches the live Stripe prices for those markets.
 
 ### Dev
+
+- Resolve four high security advisories affecting CSV parsing, shared utilities and editor tooling so the dependency audit passes.
+
+- Promote the verified TEST build through one release workflow with required-check diagnostics and one production publication per approved revision.
 
 - Promote an approved Railway test build through read-only database schema validation for app-only releases.
 
